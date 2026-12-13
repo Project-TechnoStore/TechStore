@@ -130,14 +130,9 @@ public class ContenuSite : IContenuSite
     /// <summary>Champs modifiables, libellés, longueurs maximales et valeurs par défaut (texte d'origine du site).</summary>
     public static readonly (string Cle, string Libelle, int Max, string Defaut)[] Champs =
     {
-        ("hero.pill", "Bandeau au-dessus du titre", 120, "Configurateur PC avec vérification de compatibilité"),
         ("hero.titre1", "Titre (première ligne)", 60, "Le matériel qui suit"),
-        ("hero.titre2", "Titre (deuxième ligne, en dégradé)", 60, "vos ambitions."),
+        ("hero.titre2", "Titre (deuxième ligne)", 60, "vos ambitions."),
         ("hero.texte", "Texte d'introduction", 300, "Portables, composants et périphériques avec des fiches précises, un stock à jour et un configurateur qui vérifie la compatibilité de votre PC avant l'achat."),
-        ("badge1.titre", "Badge du haut : titre", 40, "Compatibilité vérifiée"),
-        ("badge1.texte", "Badge du haut : texte", 60, "Socket · DDR · format · watts"),
-        ("badge2.titre", "Badge du bas : titre", 40, "Paiement à la livraison"),
-        ("badge2.texte", "Badge du bas : texte", 60, "Partout au Maroc"),
     };
 
     public ContenuSite(TechStoreDbContext db, IMemoryCache cache) { _db = db; _cache = cache; }

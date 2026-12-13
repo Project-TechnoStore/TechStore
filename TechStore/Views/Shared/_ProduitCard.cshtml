@@ -19,7 +19,7 @@
         <div class="pv-tags">
             @if (Model.EnRupture) { <span class="badge badge-danger">Rupture</span> }
             else if (Model.EnPromo) { <span class="badge badge-promo" title="Prix promotionnel">-@Model.PourcentagePromo %</span> }
-            else if (Model.EnVedette) { <span class="badge badge-ok"><i data-lucide="sparkles"></i>Sélection</span> }
+            else if (Model.EnVedette) { <span class="badge badge-ok">Sélection</span> }
             @if (Model.TypeComposant != TypeComposant.Aucun) { <span class="badge badge-neutral" title="Composant disponible dans le configurateur PC"><i data-lucide="wrench"></i><span class="bl">Config PC</span></span> }
         </div>
         @if (comparer)

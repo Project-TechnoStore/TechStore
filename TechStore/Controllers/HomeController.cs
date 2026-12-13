@@ -39,8 +39,8 @@ public class HomeController : Controller
             })
             .ToListAsync();
         var vedettes = await _db.Produits.AsNoTracking().Include(p => p.Categorie)
-            .Where(p => p.Actif && p.EnVedette)
-            .OrderByDescending(p => p.Prix).Take(6).ToListAsync();
+            .Where(p => p.Actif && p.Stock > 0)
+            .OrderByDescending(p => p.EnVedette).ThenByDescending(p => p.Prix).Take(6).ToListAsync();
         ViewBag.NbProduits = await _db.Produits.CountAsync(p => p.Actif);
         return View(vedettes);
     }

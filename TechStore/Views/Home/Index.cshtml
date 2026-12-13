@@ -11,8 +11,7 @@
 <section class="hero">
     <div class="container hero-grid">
         <div>
-            <a class="pill reveal" asp-controller="Configuration" asp-action="Index"><b>Nouveau</b> @t["hero.pill"] <i data-lucide="arrow-right"></i></a>
-            <h1 class="reveal" data-delay="60">@t["hero.titre1"]<br /><span class="text-gradient">@t["hero.titre2"]</span></h1>
+            <h1 class="reveal">@t["hero.titre1"]<br />@t["hero.titre2"]</h1>
             <p class="lead reveal" data-delay="120">@t["hero.texte"]</p>
             <div class="hero-cta reveal" data-delay="180">
                 <a class="btn btn-primary btn-lg" asp-controller="Produit" asp-action="Index">Explorer le catalogue <i data-lucide="arrow-right"></i></a>
@@ -27,16 +26,6 @@
 
         <div class="hero-visual" id="hero-visual" aria-label="Illustration 3D animée d'une carte mère avec processeur, barrettes de mémoire et flux de données lumineux." role="img">
             <div class="fallback"></div>
-            <div class="hero-badge b1 reveal" data-delay="300">
-                <span class="ib"><i data-lucide="shield-check"></i></span>
-                <div><strong>@t["badge1.titre"]</strong><span>@t["badge1.texte"]</span></div>
-                <span class="hb-ok" aria-hidden="true"><i data-lucide="check"></i></span>
-            </div>
-            <div class="hero-badge b2 reveal" data-delay="380">
-                <span class="ib"><i data-lucide="truck"></i></span>
-                <div><strong>@t["badge2.titre"]</strong><span>@t["badge2.texte"]</span></div>
-                <span class="hb-ok" aria-hidden="true"><i data-lucide="check"></i></span>
-            </div>
             <button class="icon-btn scene-pause" id="scene-pause" type="button" aria-label="Mettre l'animation en pause" aria-pressed="false" hidden>
                 <i data-lucide="pause"></i>
             </button>
@@ -93,10 +82,6 @@
                     <div class="tile-text">
                         <span class="count">@c.Nombre @(c.Nombre > 1 ? "produits" : "produit")</span>
                         <h3>@c.Nom</h3>
-                        @if (i == 0)
-                        {
-                            <p>Les modèles les plus complets du catalogue, avec leurs caractéristiques détaillées.</p>
-                        }
                     </div>
                 </a>
             }
@@ -109,7 +94,7 @@
         <div class="row-between section-head" style="max-width:none">
             <div>
                 <span class="eyebrow">Sélection</span>
-                <h2 class="mb-0">Les incontournables du moment.</h2>
+                <h2 class="mb-0">Produits mis en avant</h2>
             </div>
             <a class="btn btn-ghost" href="~/catalogue?tri=prix-desc">Haut de gamme <i data-lucide="arrow-right"></i></a>
         </div>
@@ -130,8 +115,8 @@
                 <h2>Montez votre PC sans mauvaise surprise.</h2>
                 <p class="lead">Choisissez vos composants : TechStore vérifie le socket, la génération de mémoire, le format du boîtier et la puissance d'alimentation avant l'ajout au panier.</p>
                 <ul class="feature-list">
-                    <li><i data-lucide="circle-check"></i><span><strong>Incompatibilité précise</strong> — le message dit quoi corriger, les autres composants restent sélectionnés.</span></li>
-                    <li><i data-lucide="circle-check"></i><span><strong>Puissance recommandée</strong> — consommation estimée × 1,3 de marge.</span></li>
+                    <li><i data-lucide="circle-check"></i><span><strong>Incompatibilité précise :</strong> le message dit quoi corriger, les autres composants restent sélectionnés.</span></li>
+                    <li><i data-lucide="circle-check"></i><span><strong>Puissance recommandée :</strong> consommation estimée × 1,3 de marge.</span></li>
                     <li><i data-lucide="circle-check"></i><span><strong>Données manquantes signalées</strong>, jamais supposées compatibles.</span></li>
                 </ul>
                 <a class="btn btn-primary" asp-controller="Configuration" asp-action="Index">Lancer le configurateur <i data-lucide="arrow-right"></i></a>
@@ -148,17 +133,6 @@
                     <li class="ok"><span class="ci"><i data-lucide="check"></i></span><div><strong>Puissance d'alimentation</strong><span>850 W ≥ 650 W recommandés.</span></div></li>
                 </ul>
             </div>
-        </div>
-    </div>
-</section>
-
-<section class="section" style="padding-top:0">
-    <div class="container">
-        <div class="grid grid-4">
-            <div class="card card-pad reveal"><i data-lucide="badge-check" style="color:var(--accent)"></i><h3 class="mt-2" style="font-size:1.05rem">Fiches précises</h3><p class="muted small mb-0">Caractéristiques complètes et stock mis à jour à chaque commande.</p></div>
-            <div class="card card-pad reveal" data-delay="60"><i data-lucide="scale" style="color:var(--accent)"></i><h3 class="mt-2" style="font-size:1.05rem">Comparaison</h3><p class="muted small mb-0">Jusqu'à 4 produits d'une même catégorie côte à côte.</p></div>
-            <div class="card card-pad reveal" data-delay="120"><i data-lucide="wallet" style="color:var(--accent)"></i><h3 class="mt-2" style="font-size:1.05rem">Prix TTC en MAD</h3><p class="muted small mb-0">Livraison 49&nbsp;MAD, offerte dès 1&nbsp;000&nbsp;MAD, affichée avant validation.</p></div>
-            <div class="card card-pad reveal" data-delay="180"><i data-lucide="lock-keyhole" style="color:var(--accent)"></i><h3 class="mt-2" style="font-size:1.05rem">Aucune donnée bancaire</h3><p class="muted small mb-0">Paiement à la livraison ou par carte, sans saisie de numéro sur le site.</p></div>
         </div>
     </div>
 </section>
