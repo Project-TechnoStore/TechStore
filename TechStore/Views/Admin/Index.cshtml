@@ -24,7 +24,7 @@
 
     <div class="grid mt-3 dash-row">
         <section class="card card-pad">
-            <h2 class="card-title"><i data-lucide="trending-up"></i>Ventes payées — 14 derniers jours</h2>
+            <h2 class="card-title"><i data-lucide="trending-up"></i>Ventes payées (14 derniers jours)</h2>
             <div class="chart" id="chart-ventes" role="img" aria-label="Courbe des ventes payées par jour sur 14 jours"></div>
             <details class="mt-2"><summary class="small muted" style="cursor:pointer">Voir les données en tableau</summary>
                 <table class="table table-compact mt-1"><thead><tr><th>Jour</th><th class="num">Montant</th></tr></thead><tbody>@foreach (var v in Model.VentesParJour.Where(v => v.Montant > 0)) { <tr><td>@v.Jour</td><td class="num">@v.Montant.Mad()</td></tr> }</tbody></table>

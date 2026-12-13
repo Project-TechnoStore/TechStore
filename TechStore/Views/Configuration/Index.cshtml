@@ -44,7 +44,7 @@
                             <span class="opt">@(essentiel ? "requis" : "facultatif")@(choisi is not null ? $" · {choisi.PrixActuel.Mad()}" : "")</span>
                         </div>
                         <select class="select" id="slot-@t" name="Selection[@t]" data-autosubmit>
-                            <option value="">— Choisir —</option>
+                            <option value="">Choisir</option>
                             @foreach (var p in options)
                             {
                                 var details = t switch
@@ -56,7 +56,7 @@
                                     TypeComposant.CarteGraphique => $"{p.ConsommationW} W",
                                     _ => null
                                 };
-                                <option value="@p.Id" selected="@(choisi?.Id == p.Id)" disabled="@(p.Stock == 0)">@p.Marque @p.Nom @(details is null ? "" : $"({details})") — @p.PrixActuel.Mad()@(p.Stock == 0 ? " — rupture" : "")</option>
+                                <option value="@p.Id" selected="@(choisi?.Id == p.Id)" disabled="@(p.Stock == 0)">@p.Marque @p.Nom @(details is null ? "" : $"({details})") · @p.PrixActuel.Mad()@(p.Stock == 0 ? " · rupture" : "")</option>
                             }
                         </select>
                     </div>
@@ -85,7 +85,7 @@
                         {
                             var cls = c.Niveau switch { NiveauControle.Ok => "ok", NiveauControle.Avertissement => "warn", _ => "err" };
                             var ico = c.Niveau switch { NiveauControle.Ok => "check", NiveauControle.Avertissement => "triangle-alert", _ => "x" };
-                            <li class="@cls"><span class="ci"><i data-lucide="@ico"></i></span><div><strong>@c.Nom <span class="sr-only">— @(cls == "ok" ? "valide" : cls == "warn" ? "à vérifier" : "erreur")</span></strong><span>@c.Message</span></div></li>
+                            <li class="@cls"><span class="ci"><i data-lucide="@ico"></i></span><div><strong>@c.Nom <span class="sr-only">: @(cls == "ok" ? "valide" : cls == "warn" ? "à vérifier" : "erreur")</span></strong><span>@c.Message</span></div></li>
                         }
                     </ul>
                 }

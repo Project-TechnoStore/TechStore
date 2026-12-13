@@ -6,7 +6,7 @@
 }
 @if (Model.Statut == StatutCommande.Annulee)
 {
-    <div class="alert alert-danger"><i data-lucide="circle-x"></i><span>Commande annulée@(Model.StockReintegre ? " — le stock a été réintégré." : ".")</span></div>
+    <div class="alert alert-danger"><i data-lucide="circle-x"></i><span>Commande annulée@(Model.StockReintegre ? " : le stock a été réintégré." : ".")</span></div>
 }
 else
 {

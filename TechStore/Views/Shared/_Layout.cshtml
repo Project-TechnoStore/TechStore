@@ -15,8 +15,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#07090C" />
-    <meta name="description" content="@(ViewData["Description"] ?? "TechStore — boutique en ligne de matériel informatique : catalogue, comparaison, configurateur PC, livraison partout au Maroc.")" />
-    <title>@(ViewData["Title"] is string t ? $"{t} · TechStore" : "TechStore — Matériel informatique")</title>
+    <meta name="description" content="@(ViewData["Description"] ?? "TechStore, boutique en ligne de matériel informatique : catalogue, comparaison, configurateur PC, livraison partout au Maroc.")" />
+    <title>@(ViewData["Title"] is string t ? $"{t} · TechStore" : "TechStore · Matériel informatique")</title>
     <link rel="icon" href="~/favicon.ico" sizes="48x48" />
     <link rel="icon" href="~/img/logo/icone.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="~/apple-touch-icon.png" />
@@ -73,7 +73,7 @@
                             <p class="np-vide small muted" data-notif-vide hidden>Rien de nouveau pour l'instant.</p>
                         }
                         <div class="np-section" data-notif-nouv-bloc hidden>
-                            <div class="np-sous"><i data-lucide="sparkles"></i>Nouveautés</div>
+                            <div class="np-sous"><i data-lucide="package"></i>Nouveautés</div>
                             <ul class="nouv-liste" data-notif-nouv></ul>
                         </div>
                         @if (!connecte)

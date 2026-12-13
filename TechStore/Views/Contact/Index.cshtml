@@ -36,7 +36,7 @@
                     @if (Model.Connecte && Model.Commandes.Count > 0)
                     {
                         <label class="label" asp-for="CommandeId"></label>
-                        <select class="select" asp-for="CommandeId" asp-items="Model.Commandes"><option value="">— Aucune —</option></select>
+                        <select class="select" asp-for="CommandeId" asp-items="Model.Commandes"><option value="">Aucune</option></select>
                     }
                     else if (!Model.Connecte)
                     {

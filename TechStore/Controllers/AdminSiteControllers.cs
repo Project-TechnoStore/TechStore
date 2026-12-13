@@ -210,7 +210,7 @@ public class AdminContenuController : Controller
         if (abonnes.Count == 0) { TempData["Erreur"] = "Aucun abonné confirmé pour l'instant."; return RedirectToAction(nameof(Index), null, "newsletter"); }
 
         var b = $"{Request.Scheme}://{Request.Host}";
-        var corps = string.Join("\n", produits.Select(p => $"• {p.Marque} {p.Nom} — {p.PrixActuel.Mad()}" + (p.EnPromo ? $" (au lieu de {p.Prix.Mad()})" : "") + $" : {b}/catalogue/{p.Id}"));
+        var corps = string.Join("\n", produits.Select(p => $"• {p.Marque} {p.Nom} : {p.PrixActuel.Mad()}" + (p.EnPromo ? $" (au lieu de {p.Prix.Mad()})" : "") + $" : {b}/catalogue/{p.Id}"));
         var envoyes = 0;
         foreach (var a in abonnes)
         {

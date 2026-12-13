@@ -164,7 +164,7 @@ public class AdminMessagesController : Controller
         await _db.SaveChangesAsync();
 
         var envoye = await _email.EnvoyerAsync(m.Email, $"TechStore : réponse à votre message ({m.Sujet.Libelle()})",
-            $"Bonjour {m.Nom},\n\n{reponse}\n\n— Votre message du {m.Date.ToLocalTime():dd/MM/yyyy} —\n{m.Texte}\n\nL'équipe TechStore");
+            $"Bonjour {m.Nom},\n\n{reponse}\n\nVotre message du {m.Date.ToLocalTime():dd/MM/yyyy} :\n{m.Texte}\n\nL'équipe TechStore");
         if (m.UtilisateurId is not null) _notifs.Publier(new EvtReponseContact(m.Id));
         await _journal.AjouterAsync("Réponse à un message", $"{m.Nom} <{m.Email}>", m.Sujet.Libelle());
         TempData["Succes"] = "Réponse envoyée" + (m.UtilisateurId is null ? " par e-mail." : " par e-mail et dans les notifications du client.")

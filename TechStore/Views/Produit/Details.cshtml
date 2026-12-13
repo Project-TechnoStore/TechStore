@@ -16,7 +16,7 @@
         <div class="pd-visual">
             <div class="product-visual @(p.EnRupture ? "rupture" : "") @(p.ImageUrl is null ? "" : "has-photo")">
                 <div class="pv-tags">
-                    @if (p.EnVedette) { <span class="badge badge-ok"><i data-lucide="sparkles"></i>Sélection</span> }
+                    @if (p.EnVedette) { <span class="badge badge-ok">Sélection</span> }
                     @if (p.TypeComposant != TypeComposant.Aucun) { <span class="badge badge-neutral"><i data-lucide="@p.TypeComposant.Icone()"></i>@p.TypeComposant.Libelle()</span> }
                 </div>
                 @if (p.ImageUrl is not null)

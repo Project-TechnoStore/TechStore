@@ -8,10 +8,10 @@
             <div class="field full"><label class="label" asp-for="Nom"></label><input class="input" asp-for="Nom" /><span asp-validation-for="Nom"></span></div>
             <div class="field"><label class="label" asp-for="Reference"></label><input class="input mono" asp-for="Reference" placeholder="CPU-AMD-7600" /><span asp-validation-for="Reference"></span></div>
             <div class="field"><label class="label" asp-for="Marque"></label><input class="input" asp-for="Marque" /><span asp-validation-for="Marque"></span></div>
-            <div class="field"><label class="label" asp-for="CategorieId"></label><select class="select" asp-for="CategorieId" asp-items="Model.Categories"><option value="">— Choisir —</option></select><span asp-validation-for="CategorieId"></span></div>
+            <div class="field"><label class="label" asp-for="CategorieId"></label><select class="select" asp-for="CategorieId" asp-items="Model.Categories"><option value="">Choisir</option></select><span asp-validation-for="CategorieId"></span></div>
             <div class="field"><label class="label" asp-for="TypeComposant"></label><select class="select" asp-for="TypeComposant" asp-items="Html.GetEnumSelectList<TypeComposant>()"></select><span class="help">« Aucun » pour un produit hors configurateur.</span></div>
             <div class="field full"><label class="label" asp-for="Description"></label><textarea class="textarea" asp-for="Description" rows="3"></textarea><span asp-validation-for="Description"></span></div>
-            <div class="field full"><label class="label" asp-for="Caracteristiques"></label><textarea class="textarea mono" asp-for="Caracteristiques" rows="3" placeholder="Socket: AM5; Cœurs: 8 / 16 threads; TDP: 120 W"></textarea><span class="help">Format « Clé: valeur » séparé par des points-virgules — utilisé pour la fiche et la comparaison.</span></div>
+            <div class="field full"><label class="label" asp-for="Caracteristiques"></label><textarea class="textarea mono" asp-for="Caracteristiques" rows="3" placeholder="Socket: AM5; Cœurs: 8 / 16 threads; TDP: 120 W"></textarea><span class="help">Format « Clé: valeur » séparé par des points-virgules, utilisé pour la fiche et la comparaison.</span></div>
         </div>
     </fieldset>
     <fieldset>

@@ -99,7 +99,7 @@
                 <form asp-controller="AdminCommandes" asp-action="Suivi" asp-route-id="@Model.Id" method="post" class="stack mt-2" style="--gap:8px">
                     <label class="label" for="transporteur">Transporteur</label>
                     <select class="select" id="transporteur" name="transporteur">
-                        <option value="">— Non renseigné —</option>
+                        <option value="">Non renseigné</option>
                         @foreach (var t in TechStore.Controllers.AdminCommandesController.Transporteurs) { <option value="@t" selected="@(Model.Transporteur == t)">@t</option> }
                     </select>
                     <label class="label" for="numeroSuivi">Numéro de suivi</label>
