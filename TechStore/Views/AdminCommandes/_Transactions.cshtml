@@ -1,0 +1,41 @@
+@model List<TransactionPaiement>
+@{ var avecCommande = ViewData["AvecCommande"] as bool? ?? false; }
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">Date</th>
+                @if (avecCommande) { <th scope="col">Commande</th> }
+                <th scope="col">Opération</th>
+                <th scope="col" class="num">Montant</th>
+                <th scope="col">Référence Stripe</th>
+                <th scope="col">Origine</th>
+                <th scope="col">Détail</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var t in Model)
+            {
+                var classe = t.Type switch
+                {
+                    TypeTransaction.PaiementReussi => "badge-ok",
+                    TypeTransaction.Remboursement => "badge-info",
+                    TypeTransaction.PaiementEchoue or TypeTransaction.SessionExpiree => "badge-danger",
+                    _ => "badge-neutral"
+                };
+                <tr>
+                    <td class="mono small" style="white-space:nowrap">@t.Date.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</td>
+                    @if (avecCommande)
+                    {
+                        <td class="mono small">@if (t.Paiement?.Commande is { } c) { <a asp-controller="Commande" asp-action="Details" asp-route-id="@c.Id">@c.Numero</a> }</td>
+                    }
+                    <td><span class="badge @classe">@t.Type.Libelle()</span></td>
+                    <td class="num" style="white-space:nowrap">@t.Montant.Mad()</td>
+                    <td class="mono tiny" style="overflow-wrap:anywhere;max-width:220px">@(t.ReferenceStripe ?? "—")</td>
+                    <td class="small muted">@t.Origine</td>
+                    <td class="small muted">@t.Detail</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

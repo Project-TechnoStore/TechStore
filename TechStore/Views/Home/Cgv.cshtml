@@ -1,0 +1,24 @@
+@{ ViewData["Title"] = "Conditions générales de vente"; }
+<div class="container" style="max-width:860px">
+    <partial name="_LegalHead" model='("Informations légales", "Conditions générales de vente", "Règles applicables aux commandes passées sur TechStore.")' />
+    <div class="prose card card-pad">
+        <h2>1. Vendeur</h2>
+        <p>TechStore, Casablanca, Maroc. Contact : <a href="/contact">contact@@techstore.ma</a>.</p>
+        <h2>2. Prix</h2>
+        <p>Les prix sont affichés en dirhams marocains (MAD), toutes taxes comprises. Les frais de livraison sont de <strong>@CommandeService.FraisLivraisonStandard.Mad()</strong>, offerts dès <strong>@CommandeService.SeuilLivraisonGratuite.Mad()</strong> d'achats ; ils sont affichés dans le panier avant toute validation. Aucun autre frais n'est ajouté. Le prix retenu est celui recalculé par le serveur au moment de la confirmation.</p>
+        <h2>3. Commande</h2>
+        <p>La commande est confirmée après vérification du stock disponible ; un numéro de commande est alors affiché. Si le stock est insuffisant, aucune commande n'est créée et le panier est conservé. Pour un paiement par carte, la commande est d'abord « en attente de paiement » : le stock est réservé 30 minutes, puis la commande est confirmée dès que Stripe valide le paiement, ou annulée automatiquement sans paiement.</p>
+        <h2>4. Paiement</h2>
+        <p>Deux modes : paiement à la livraison (espèces ou terminal du livreur), ou carte bancaire sur la page sécurisée de Stripe, avec authentification 3-D Secure si votre banque l'exige. Le numéro de carte n'est jamais saisi ni stocké sur TechStore.</p>
+        <h2>5. Livraison</h2>
+        <p>Livraison sur l'ensemble du territoire marocain à l'adresse indiquée lors de la commande. Le suivi (Confirmée, En préparation, Expédiée, Livrée) est consultable dans <a href="/mes-commandes">Mes commandes</a>.</p>
+        <h2>6. Annulation et remboursement</h2>
+        <p>Vous pouvez annuler gratuitement une commande tant qu'elle n'est pas expédiée, depuis sa page de détail. Le stock est réintégré et un paiement par carte déjà accepté est remboursé automatiquement sur la carte utilisée (délai d'affichage selon votre banque, en général 5 à 10 jours). Après réception, vous disposez de 7 jours pour demander un retour d'un produit non utilisé, dans son emballage d'origine (loi n° 31-08 édictant des mesures de protection du consommateur), en écrivant à l'adresse de contact.</p>
+        <h2>7. Garantie</h2>
+        <p>Les produits bénéficient de la garantie légale contre les défauts de la chose vendue et, le cas échéant, de la garantie du fabricant.</p>
+        <h2>8. Configurateur PC</h2>
+        <p>Les contrôles de compatibilité reposent sur les caractéristiques renseignées au catalogue ; ils ne couvrent pas toutes les compatibilités matérielles possibles et ne constituent pas une garantie de fonctionnement.</p>
+        <h2>9. Litiges</h2>
+        <p>Les présentes conditions sont soumises au droit marocain. Avant toute action, contactez-nous pour rechercher une solution amiable.</p>
+    </div>
+</div>

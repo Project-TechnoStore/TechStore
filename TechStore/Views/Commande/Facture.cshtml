@@ -1,0 +1,33 @@
+@model Commande
+@{ ViewData["Title"] = $"Récapitulatif {Model.Numero}"; var sousTotal = Model.Lignes.Sum(l => l.SousTotal); }
+<div class="container" style="max-width:860px;padding-top:36px">
+    <div class="row-between no-print mb-3">
+        <a class="btn btn-text" asp-action="Details" asp-route-id="@Model.Id"><i data-lucide="arrow-left"></i>Retour</a>
+        <button class="btn btn-primary" type="button" data-print><i data-lucide="printer"></i>Imprimer / enregistrer en PDF</button>
+    </div>
+    <article class="card card-pad" style="padding:40px">
+        <div class="row-between">
+            <div class="brand"><partial name="_LogoSymbole" model='"facture"' /><span class="wordmark">Tech<span>Store</span></span></div>
+            <div style="text-align:right"><div class="tiny subtle">Récapitulatif de commande</div><div class="mono" style="font-size:1.2rem;font-weight:600">@Model.Numero</div></div>
+        </div>
+        <div class="grid grid-2 mt-4">
+            <div><div class="tiny subtle">Vendeur</div><p class="small mb-0">TechStore<br />Casablanca, Maroc<br /><a href="/contact">contact@techstore.ma</a></p></div>
+            <div><div class="tiny subtle">Livré à</div><p class="small mb-0">@Model.NomLivraison<br />@Model.AdresseLivraison, @Model.VilleLivraison<br />@Model.TelephoneLivraison</p></div>
+        </div>
+        <div class="table-wrap mt-3">
+            <table class="table table-compact">
+                <thead><tr><th>Désignation</th><th class="num">Prix unitaire</th><th class="num">Qté</th><th class="num">Montant</th></tr></thead>
+                <tbody>
+                    @foreach (var l in Model.Lignes) { <tr><td>@l.NomProduit</td><td class="num">@l.PrixUnitaire.Mad()</td><td class="num">@l.Quantite</td><td class="num">@l.SousTotal.Mad()</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        <div style="margin-left:auto;max-width:320px" class="mt-3">
+            <div class="summary-row"><span>Sous-total TTC</span><strong>@sousTotal.Mad()</strong></div>
+            @if (Model.Remise > 0) { <div class="summary-row"><span>Remise (code <span class="mono">@Model.CodePromo</span>)</span><strong>-@Model.Remise.Mad()</strong></div> }
+            <div class="summary-row"><span>Livraison</span><strong>@Model.FraisLivraison.Mad()</strong></div>
+            <div class="summary-row summary-total"><span>Total TTC</span><strong>@Model.Total.Mad()</strong></div>
+        </div>
+        <p class="tiny subtle mt-4 mb-0">Date : @Model.Date.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · Statut : @Model.Statut.Libelle() · Paiement : @Model.Paiement?.Mode.Libelle() (@Model.Paiement?.Statut.Libelle()). Prix et adresse enregistrés au moment de la commande. Ce récapitulatif ne remplace pas la facture.</p>
+    </article>
+</div>

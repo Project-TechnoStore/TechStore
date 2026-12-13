@@ -1,0 +1,46 @@
+@using TechStore.Controllers
+@{
+    ViewData["Title"] = "Importer des produits";
+    var rapport = ViewBag.Rapport as (int Maj, int Crees, int Inchanges, List<string> Erreurs)?;
+}
+<div class="container" style="max-width:920px">
+    <header class="admin-head"><div><nav class="breadcrumb"><a asp-action="Index">Produits</a><i data-lucide="chevron-right"></i><span aria-current="page">Importer</span></nav><h1>Importer des produits</h1></div></header>
+
+    @if (rapport is { } r)
+    {
+        <section class="card card-pad mb-3" aria-labelledby="rapport-titre" role="status">
+            <h2 id="rapport-titre" class="card-title"><i data-lucide="clipboard-check"></i>Résultat de l'import</h2>
+            <div class="grid grid-4">
+                <div><div class="k-val" style="font-size:1.6rem">@r.Maj</div><div class="tiny subtle">mis à jour</div></div>
+                <div><div class="k-val" style="font-size:1.6rem">@r.Crees</div><div class="tiny subtle">créé(s), désactivé(s) en attente de photo</div></div>
+                <div><div class="k-val" style="font-size:1.6rem">@r.Inchanges</div><div class="tiny subtle">sans changement</div></div>
+                <div><div class="k-val" style="font-size:1.6rem;color:@(r.Erreurs.Count > 0 ? "var(--warn)" : "inherit")">@r.Erreurs.Count</div><div class="tiny subtle">ligne(s) ignorée(s)</div></div>
+            </div>
+            @if (r.Erreurs.Count > 0)
+            {
+                <ul class="small mt-2" style="color:var(--warn);padding-left:18px;max-height:260px;overflow:auto">@foreach (var e in r.Erreurs.Take(200)) { <li>@e</li> }</ul>
+            }
+            <div class="row mt-2"><a class="btn btn-ghost btn-sm" asp-action="Index">Voir les produits</a>@if (r.Crees > 0) { <a class="btn btn-ghost btn-sm" asp-action="Index" asp-route-filtre="inactifs">Compléter les nouveaux produits</a> }</div>
+        </section>
+    }
+
+    <section class="card card-pad">
+        <ol class="small muted" style="padding-left:18px;display:grid;gap:6px;margin-top:0">
+            <li><a asp-action="Export" style="color:var(--accent);text-decoration:underline">Exportez la liste actuelle</a> pour obtenir le bon modèle de colonnes.</li>
+            <li>Modifiez les prix, promotions et stocks dans Excel, ou ajoutez des lignes. Une cellule vide ne change rien ; « - » dans « Prix promo » retire la promotion.</li>
+            <li>Importez le fichier. Chaque ligne est vérifiée : une ligne en erreur est ignorée et signalée, les autres sont appliquées.</li>
+        </ol>
+        <form asp-action="Import" method="post" enctype="multipart/form-data" class="stack mt-3" style="--gap:8px">
+            <label class="label" for="fichier">Fichier .xlsx ou .csv (séparateur « ; » ou « , »)</label>
+            <div class="row" style="flex-wrap:nowrap">
+                <input class="input" id="fichier" name="fichier" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
+                <button class="btn btn-primary" type="submit"><i data-lucide="upload"></i>Importer</button>
+            </div>
+            @Html.ValidationMessage("fichier")
+            <span class="help">5 Mo et 2 000 lignes au maximum. Les produits sont identifiés par leur référence.</span>
+        </form>
+        <details class="mt-3"><summary class="small muted" style="cursor:pointer">Colonnes reconnues</summary>
+            <p class="tiny subtle mt-1">@string.Join(" · ", AdminProduitsController.ColonnesImport). Catégorie : nom ou adresse (ex. « processeurs »). Actif et Vedette : Oui / Non. Fin promo : jj/mm/aaaa. Un nouveau produit exige nom, prix et catégorie ; il reste désactivé jusqu'à l'ajout de sa photo.</p>
+        </details>
+    </section>
+</div>

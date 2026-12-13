@@ -1,0 +1,69 @@
+@model Utilisateur
+@{
+    ViewData["Title"] = Model.NomComplet;
+    var commandes = (List<Commande>)ViewBag.Commandes;
+    bool suspendu = ViewBag.Suspendu, admin = ViewBag.Admin, moi = ViewBag.Moi;
+    var payees = commandes.Where(c => c.Statut != StatutCommande.Annulee && c.Paiement?.Statut == StatutPaiement.Accepte).ToList();
+}
+<div class="container">
+    <header class="admin-head">
+        <div><nav class="breadcrumb"><a asp-action="Index">Clients</a><i data-lucide="chevron-right"></i><span aria-current="page">@Model.NomComplet</span></nav>
+            <h1>@Model.NomComplet @if (suspendu) { <span class="badge badge-danger" style="vertical-align:middle">Suspendu</span> } @if (admin) { <span class="badge badge-info" style="vertical-align:middle">Administrateur</span> }</h1></div>
+        @if (!admin && !moi)
+        {
+            @if (suspendu)
+            {
+                <form asp-action="Reactiver" asp-route-id="@Model.Id" method="post"><button class="btn btn-ghost" type="submit"><i data-lucide="user-check"></i>Réactiver le compte</button></form>
+            }
+            else
+            {
+                <form asp-action="Suspendre" asp-route-id="@Model.Id" method="post" data-confirm="Suspendre le compte de @Model.NomComplet ? Il ne pourra plus se connecter ; ses commandes restent en place."><button class="btn btn-danger" type="submit"><i data-lucide="user-x"></i>Suspendre le compte</button></form>
+            }
+        }
+    </header>
+
+    <div class="grid grid-4">
+        <div class="card kpi"><div class="k-val">@commandes.Count</div><div class="k-lbl">Commandes passées</div></div>
+        <div class="card kpi"><div class="k-val">@payees.Sum(c => c.Total).Mad()</div><div class="k-lbl">Total payé</div></div>
+        <div class="card kpi"><div class="k-val">@(payees.Count == 0 ? "—" : payees.Average(c => c.Total).Mad())</div><div class="k-lbl">Panier moyen</div></div>
+        <div class="card kpi"><div class="k-val">@ViewBag.Configurations</div><div class="k-lbl">Configurations PC enregistrées</div></div>
+    </div>
+
+    <div class="grid mt-3 client-grid">
+        <section class="card card-pad">
+            <h2 class="card-title"><i data-lucide="contact"></i>Coordonnées</h2>
+            <dl class="dl-fiche small">
+                <dt>E-mail</dt><dd>@Model.Email</dd>
+                <dt>Ville</dt><dd>@(Model.Ville ?? "—")</dd>
+                <dt>Inscription</dt><dd>@Model.DateInscription.ToLocalTime().ToString("dd/MM/yyyy")</dd>
+                <dt>Double authentification</dt><dd>@(Model.TwoFactorEnabled ? "Activée" : "Non")</dd>
+                @if (commandes.FirstOrDefault() is { } d)
+                {
+                    <dt>Dernière adresse</dt><dd>@d.AdresseLivraison, @d.VilleLivraison<br />@d.TelephoneLivraison</dd>
+                }
+            </dl>
+        </section>
+        <section>
+            <h2 class="h3 mb-2">Historique des commandes</h2>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Commande</th><th>Date</th><th class="center">Articles</th><th class="num">Total</th><th>Paiement</th><th>Statut</th></tr></thead>
+                    <tbody>
+                        @if (commandes.Count == 0) { <tr><td colspan="6" class="muted" style="text-align:center;padding:30px">Aucune commande.</td></tr> }
+                        @foreach (var c in commandes)
+                        {
+                            <tr>
+                                <td><a class="mono" style="color:var(--accent)" asp-controller="Commande" asp-action="Details" asp-route-id="@c.Id">@c.Numero</a></td>
+                                <td class="small nowrap">@c.Date.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                                <td class="center mono small">@c.Lignes.Sum(l => l.Quantite)</td>
+                                <td class="num nowrap"><strong>@c.Total.Mad()</strong></td>
+                                <td><span class="badge @(c.Paiement?.Statut == StatutPaiement.Accepte ? "badge-ok" : "badge-neutral")">@c.Paiement?.Statut.Libelle()</span></td>
+                                <td><span class="badge badge-@c.Statut.Ton()">@c.Statut.Libelle()</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>

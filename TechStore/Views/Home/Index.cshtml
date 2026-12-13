@@ -1,0 +1,169 @@
+﻿@model IEnumerable<Produit>
+@{
+    ViewData["Title"] = null;
+    var categories = (IEnumerable<dynamic>)ViewBag.Categories;
+    var liste = categories.ToList();
+    int nbProduits = ViewBag.NbProduits;
+    var t = (IReadOnlyDictionary<string, string>)ViewBag.Contenu;
+    string Taille(int i) => i == 0 ? "big" : (i is 3 or 6 or 9 ? "wide" : "");
+}
+
+<section class="hero">
+    <div class="container hero-grid">
+        <div>
+            <a class="pill reveal" asp-controller="Configuration" asp-action="Index"><b>Nouveau</b> @t["hero.pill"] <i data-lucide="arrow-right"></i></a>
+            <h1 class="reveal" data-delay="60">@t["hero.titre1"]<br /><span class="text-gradient">@t["hero.titre2"]</span></h1>
+            <p class="lead reveal" data-delay="120">@t["hero.texte"]</p>
+            <div class="hero-cta reveal" data-delay="180">
+                <a class="btn btn-primary btn-lg" asp-controller="Produit" asp-action="Index">Explorer le catalogue <i data-lucide="arrow-right"></i></a>
+                <a class="btn btn-ghost btn-lg" asp-controller="Configuration" asp-action="Index"><i data-lucide="wrench"></i>Monter mon PC</a>
+            </div>
+            <dl class="hero-stats reveal" data-delay="240">
+                <div><dt class="sr-only">Produits</dt><dd class="mb-0" style="margin:0"><strong>@nbProduits</strong><span>produits au catalogue</span></dd></div>
+                <div><dt class="sr-only">Catégories</dt><dd style="margin:0"><strong>@liste.Count</strong><span>catégories</span></dd></div>
+                <div><dt class="sr-only">Livraison</dt><dd style="margin:0"><strong>@(CommandeService.SeuilLivraisonGratuite.Mad().Replace(" MAD", ""))+</strong><span>MAD : livraison offerte</span></dd></div>
+            </dl>
+        </div>
+
+        <div class="hero-visual" id="hero-visual" aria-label="Illustration 3D animée d'une carte mère avec processeur, barrettes de mémoire et flux de données lumineux." role="img">
+            <div class="fallback"></div>
+            <div class="hero-badge b1 reveal" data-delay="300">
+                <span class="ib"><i data-lucide="shield-check"></i></span>
+                <div><strong>@t["badge1.titre"]</strong><span>@t["badge1.texte"]</span></div>
+                <span class="hb-ok" aria-hidden="true"><i data-lucide="check"></i></span>
+            </div>
+            <div class="hero-badge b2 reveal" data-delay="380">
+                <span class="ib"><i data-lucide="truck"></i></span>
+                <div><strong>@t["badge2.titre"]</strong><span>@t["badge2.texte"]</span></div>
+                <span class="hb-ok" aria-hidden="true"><i data-lucide="check"></i></span>
+            </div>
+            <button class="icon-btn scene-pause" id="scene-pause" type="button" aria-label="Mettre l'animation en pause" aria-pressed="false" hidden>
+                <i data-lucide="pause"></i>
+            </button>
+        </div>
+    </div>
+</section>
+
+<div class="marquee" aria-label="Marques disponibles">
+    <div class="marquee-track">
+        @for (var r = 0; r < 2; r++)
+        {
+            foreach (var m in new[] { "AMD", "Intel", "NVIDIA", "ASUS", "MSI", "Corsair", "Samsung", "Lenovo", "Logitech", "Gigabyte", "Kingston", "Dell", "LG", "Apple", "be quiet!" })
+            {
+                var logo = LogosMarques.Pour(m);
+                if (logo is not null)
+                {
+                    <span class="mq-logo" aria-hidden="@(r == 1 ? "true" : "false")"><img src="@logo.Url" alt="@(r == 0 ? m : "")" width="@Math.Round(logo.Largeur * 1.35)" height="@Math.Round(logo.Hauteur * 1.35)" loading="lazy" decoding="async" /></span>
+                }
+                else
+                {
+                    <span aria-hidden="@(r == 1 ? "true" : "false")">@m</span>
+                }
+            }
+        }
+    </div>
+</div>
+
+<section class="section">
+    <div class="container">
+        <div class="row-between section-head" style="max-width:none">
+            <div>
+                <span class="eyebrow">Catalogue</span>
+                <h2 class="mb-0">Tout pour équiper votre poste.</h2>
+            </div>
+            <a class="btn btn-ghost" asp-controller="Produit" asp-action="Index">Voir tout <i data-lucide="arrow-right"></i></a>
+        </div>
+        <div class="bento">
+            @for (var i = 0; i < liste.Count; i++)
+            {
+                var c = liste[i];
+                string? img = c.Image;
+                string cadrage = "50% 50%";
+                if (!(bool)c.Perso && ViewBag.PhotosTuiles is Dictionary<string, (string Url, string Cadrage)> choix && choix.TryGetValue((string)c.Slug, out var ch)) { img = ch.Url; cadrage = ch.Cadrage; }
+                <a class="card tile tile-photo card-link reveal @Taille(i) @(img is null ? "sans-photo" : "")" data-delay="@(i * 40)" href="~/catalogue?categorie=@c.Slug">
+                    @if (img is not null)
+                    {
+                        <img class="tile-img" src="@img" alt="" style="object-position:@cadrage" width="960" height="720" loading="lazy" decoding="async" />
+                    }
+                    else
+                    {
+                        <span class="tile-fallback" aria-hidden="true"><i data-lucide="@c.Icone"></i></span>
+                    }
+                    <span class="tile-arrow" aria-hidden="true"><i data-lucide="arrow-up-right"></i></span>
+                    <div class="tile-text">
+                        <span class="count">@c.Nombre @(c.Nombre > 1 ? "produits" : "produit")</span>
+                        <h3>@c.Nom</h3>
+                        @if (i == 0)
+                        {
+                            <p>Les modèles les plus complets du catalogue, avec leurs caractéristiques détaillées.</p>
+                        }
+                    </div>
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section" style="padding-top:0">
+    <div class="container">
+        <div class="row-between section-head" style="max-width:none">
+            <div>
+                <span class="eyebrow">Sélection</span>
+                <h2 class="mb-0">Les incontournables du moment.</h2>
+            </div>
+            <a class="btn btn-ghost" href="~/catalogue?tri=prix-desc">Haut de gamme <i data-lucide="arrow-right"></i></a>
+        </div>
+        <div class="grid grid-3">
+            @foreach (var p in Model)
+            {
+                <div class="reveal"><partial name="_ProduitCard" model="p" /></div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section" style="padding-top:0">
+    <div class="container">
+        <div class="cta-band split">
+            <div>
+                <span class="eyebrow">Configurateur PC</span>
+                <h2>Montez votre PC sans mauvaise surprise.</h2>
+                <p class="lead">Choisissez vos composants : TechStore vérifie le socket, la génération de mémoire, le format du boîtier et la puissance d'alimentation avant l'ajout au panier.</p>
+                <ul class="feature-list">
+                    <li><i data-lucide="circle-check"></i><span><strong>Incompatibilité précise</strong> — le message dit quoi corriger, les autres composants restent sélectionnés.</span></li>
+                    <li><i data-lucide="circle-check"></i><span><strong>Puissance recommandée</strong> — consommation estimée × 1,3 de marge.</span></li>
+                    <li><i data-lucide="circle-check"></i><span><strong>Données manquantes signalées</strong>, jamais supposées compatibles.</span></li>
+                </ul>
+                <a class="btn btn-primary" asp-controller="Configuration" asp-action="Index">Lancer le configurateur <i data-lucide="arrow-right"></i></a>
+            </div>
+            <div class="card card-pad reveal" aria-label="Exemple de vérification de compatibilité">
+                <div class="row-between mb-2">
+                    <strong style="font-family:var(--font-display)">Vérification</strong>
+                    <span class="badge badge-danger"><i data-lucide="x"></i>1 incompatibilité</span>
+                </div>
+                <ul class="check-list">
+                    <li class="ok"><span class="ci"><i data-lucide="check"></i></span><div><strong>Génération DDR</strong><span>DDR5 prise en charge.</span></div></li>
+                    <li class="err"><span class="ci"><i data-lucide="x"></i></span><div><strong>Socket CPU / carte mère</strong><span>Un processeur LGA1700 ne s'installe pas sur une carte mère AM5.</span></div></li>
+                    <li class="ok"><span class="ci"><i data-lucide="check"></i></span><div><strong>Format carte mère / boîtier</strong><span>Format ATX accepté.</span></div></li>
+                    <li class="ok"><span class="ci"><i data-lucide="check"></i></span><div><strong>Puissance d'alimentation</strong><span>850 W ≥ 650 W recommandés.</span></div></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section" style="padding-top:0">
+    <div class="container">
+        <div class="grid grid-4">
+            <div class="card card-pad reveal"><i data-lucide="badge-check" style="color:var(--accent)"></i><h3 class="mt-2" style="font-size:1.05rem">Fiches précises</h3><p class="muted small mb-0">Caractéristiques complètes et stock mis à jour à chaque commande.</p></div>
+            <div class="card card-pad reveal" data-delay="60"><i data-lucide="scale" style="color:var(--accent)"></i><h3 class="mt-2" style="font-size:1.05rem">Comparaison</h3><p class="muted small mb-0">Jusqu'à 4 produits d'une même catégorie côte à côte.</p></div>
+            <div class="card card-pad reveal" data-delay="120"><i data-lucide="wallet" style="color:var(--accent)"></i><h3 class="mt-2" style="font-size:1.05rem">Prix TTC en MAD</h3><p class="muted small mb-0">Livraison 49&nbsp;MAD, offerte dès 1&nbsp;000&nbsp;MAD, affichée avant validation.</p></div>
+            <div class="card card-pad reveal" data-delay="180"><i data-lucide="lock-keyhole" style="color:var(--accent)"></i><h3 class="mt-2" style="font-size:1.05rem">Aucune donnée bancaire</h3><p class="muted small mb-0">Paiement à la livraison ou par carte, sans saisie de numéro sur le site.</p></div>
+        </div>
+    </div>
+</section>
+
+
+@section Scripts {
+    <script type="module" src="~/js/hero3d.js" asp-append-version="true"></script>
+}

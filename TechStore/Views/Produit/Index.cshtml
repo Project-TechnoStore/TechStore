@@ -1,0 +1,119 @@
+@model CatalogueViewModel
+@{
+    ViewData["Title"] = Model.CategorieActive?.Nom ?? (string.IsNullOrWhiteSpace(Model.Q) ? "Catalogue" : $"Recherche « {Model.Q} »");
+    ViewData["Comparer"] = true;
+    string Url(string? cat) => cat is null ? "/catalogue" : $"/catalogue?categorie={cat}";
+}
+
+<div class="container">
+    <header class="page-head">
+        <nav class="breadcrumb" aria-label="Fil d'Ariane">
+            <a asp-controller="Home" asp-action="Index">Accueil</a><i data-lucide="chevron-right"></i>
+            @if (Model.CategorieActive is null) { <span aria-current="page">Catalogue</span> }
+            else { <a href="/catalogue">Catalogue</a><i data-lucide="chevron-right"></i><span aria-current="page">@Model.CategorieActive.Nom</span> }
+        </nav>
+        <h1>@(Model.CategorieActive?.Nom ?? "Catalogue")</h1>
+        <p class="lead mb-0">@(string.IsNullOrWhiteSpace(Model.Q) ? "Recherchez, filtrez par catégorie et par prix, puis comparez jusqu'à 4 produits d'une même catégorie." : $"Résultats pour « {Model.Q} ».")</p>
+    </header>
+
+    <div class="catalog">
+        <aside class="card filters" id="filters" aria-label="Filtres">
+            <form method="get" action="/catalogue" id="filter-form">
+                @if (Model.Categorie is not null) { <input type="hidden" name="categorie" value="@Model.Categorie" /> }
+                <input type="hidden" name="tri" value="@Model.Tri" />
+                <div class="group">
+                    <h2><label for="f-q">Recherche</label></h2>
+                    <input id="f-q" class="input" type="search" name="q" value="@Model.Q" placeholder="Nom, marque, référence…" style="min-height:42px;font-size:14px" />
+                </div>
+                <div class="group">
+                    <h2>Catégories</h2>
+                    <ul class="cat-list">
+                        <li><a href="@Url(null)@(string.IsNullOrWhiteSpace(Model.Q) ? "" : $"?q={Uri.EscapeDataString(Model.Q)}")" aria-current="@(Model.Categorie is null ? "true" : "false")"><i data-lucide="layout-grid"></i>Toutes</a></li>
+                        @foreach (var c in Model.Categories)
+                        {
+                            <li><a href="@Url(c.Slug)" aria-current="@(c.Slug == Model.Categorie ? "true" : "false")"><i data-lucide="@c.Icone"></i>@c.Nom</a></li>
+                        }
+                    </ul>
+                </div>
+                <div class="group">
+                    <h2>Prix (MAD)</h2>
+                    <div class="price-inputs">
+                        <div><label class="sr-only" for="f-min">Prix minimum</label><input id="f-min" class="input" type="number" min="0" step="1" name="prixMin" value="@Model.PrixMin" placeholder="Min" inputmode="numeric" /></div>
+                        <div><label class="sr-only" for="f-max">Prix maximum</label><input id="f-max" class="input" type="number" min="0" step="1" name="prixMax" value="@Model.PrixMax" placeholder="Max" inputmode="numeric" /></div>
+                    </div>
+                    <p class="help mt-1 mb-0">Jusqu'à @Model.PrixPlafond.Mad()</p>
+                </div>
+                <div class="group">
+                    <label class="check"><input type="checkbox" name="enStock" value="true" @(Model.EnStock ? "checked" : "") data-autosubmit />En stock uniquement</label>
+                </div>
+                <div class="group">
+                    <button class="btn btn-primary btn-block" type="submit"><i data-lucide="sliders-horizontal"></i>Appliquer</button>
+                    @if (Model.AFiltres) { <a class="btn btn-text btn-block mt-1" href="/catalogue">Réinitialiser les filtres</a> }
+                </div>
+            </form>
+        </aside>
+
+        <section aria-labelledby="res-titre">
+            <h2 id="res-titre" class="sr-only">Résultats</h2>
+            <div class="toolbar">
+                <span class="count" aria-live="polite"><strong>@Model.Total</strong> produit(s)</span>
+                <div class="row">
+                    <button class="btn btn-ghost btn-sm filters-toggle" id="filters-toggle" type="button" aria-controls="filters" aria-expanded="false"><i data-lucide="sliders-horizontal"></i>Filtres</button>
+                    <form method="get" action="/catalogue" class="row">
+                        @if (Model.Q is not null) { <input type="hidden" name="q" value="@Model.Q" /> }
+                        @if (Model.Categorie is not null) { <input type="hidden" name="categorie" value="@Model.Categorie" /> }
+                        @if (Model.PrixMin is not null) { <input type="hidden" name="prixMin" value="@Model.PrixMin" /> }
+                        @if (Model.PrixMax is not null) { <input type="hidden" name="prixMax" value="@Model.PrixMax" /> }
+                        @if (Model.EnStock) { <input type="hidden" name="enStock" value="true" /> }
+                        <label for="tri" class="sr-only">Trier par</label>
+                        <select id="tri" name="tri" class="select" data-autosubmit>
+                            <option value="pertinence" selected="@(Model.Tri == "pertinence")">Pertinence</option>
+                            <option value="prix-asc" selected="@(Model.Tri == "prix-asc")">Prix croissant</option>
+                            <option value="prix-desc" selected="@(Model.Tri == "prix-desc")">Prix décroissant</option>
+                            <option value="nom" selected="@(Model.Tri == "nom")">Nom (A → Z)</option>
+                            <option value="nouveautes" selected="@(Model.Tri == "nouveautes")">Nouveautés</option>
+                        </select>
+                        <noscript><button class="btn btn-ghost btn-sm" type="submit">Trier</button></noscript>
+                    </form>
+                </div>
+            </div>
+
+            @if (Model.AFiltres)
+            {
+                <div class="active-filters">
+                    @if (!string.IsNullOrWhiteSpace(Model.Q)) { <span class="badge badge-neutral"><i data-lucide="search"></i>« @Model.Q »</span> }
+                    @if (Model.CategorieActive is not null) { <span class="badge badge-neutral"><i data-lucide="@Model.CategorieActive.Icone"></i>@Model.CategorieActive.Nom</span> }
+                    @if (Model.PrixMin is not null) { <span class="badge badge-neutral">≥ @Model.PrixMin.Value.Mad()</span> }
+                    @if (Model.PrixMax is not null) { <span class="badge badge-neutral">≤ @Model.PrixMax.Value.Mad()</span> }
+                    @if (Model.EnStock) { <span class="badge badge-neutral">En stock</span> }
+                </div>
+            }
+
+            @if (Model.Produits.Count == 0)
+            {
+                <div class="card empty">
+                    <div class="e-ico"><i data-lucide="search-x"></i></div>
+                    <h3>Aucun produit ne correspond.</h3>
+                    <p>Essayez un autre mot-clé, élargissez la fourchette de prix ou retirez le filtre de stock.</p>
+                    <a class="btn btn-ghost mt-2" href="/catalogue">Voir tout le catalogue</a>
+                </div>
+            }
+            else
+            {
+                <div class="grid grid-auto">
+                    @foreach (var p in Model.Produits)
+                    {
+                        <partial name="_ProduitCard" model="p" view-data="ViewData" />
+                    }
+                </div>
+            }
+        </section>
+    </div>
+</div>
+
+<form id="compare-form" method="get" action="/comparer"></form>
+<div class="compare-bar" id="compare-bar" role="region" aria-label="Comparateur">
+    <span><strong id="compare-n">0</strong> produit(s) sélectionné(s)</span>
+    <button class="btn btn-text btn-sm" type="button" id="compare-clear">Effacer</button>
+    <button class="btn btn-primary btn-sm" type="submit" form="compare-form" id="compare-go" data-no-loading><i data-lucide="scale"></i>Comparer</button>
+</div>

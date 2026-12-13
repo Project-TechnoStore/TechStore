@@ -1,0 +1,45 @@
+@{ ViewData["Title"] = "Politique de confidentialité"; }
+<div class="container" style="max-width:860px">
+    <partial name="_LegalHead" model='("Informations légales", "Politique de confidentialité", "Quelles données TechStore traite, pourquoi, combien de temps, et comment exercer vos droits.")' />
+    <div class="prose card card-pad">
+        <h2>Responsable du traitement</h2>
+        <p>TechStore, Casablanca, Maroc. Contact : <a href="/contact">contact@@techstore.ma</a>. Cadre légal : loi marocaine n° 09-08 relative à la protection des personnes physiques à l'égard du traitement des données à caractère personnel, sous le contrôle de la CNDP. Pour les visiteurs de l'Union européenne, les principes du RGPD sont appliqués.</p>
+        <h2>Données collectées et finalités</h2>
+        <div class="table-wrap">
+            <table class="table table-compact">
+                <thead><tr><th>Données</th><th>Finalité</th><th>Base légale</th><th>Durée</th></tr></thead>
+                <tbody>
+                    <tr><td>Nom, e-mail, mot de passe (haché), ville facultative</td><td>Créer et gérer votre compte</td><td>Exécution du contrat</td><td>Durée du compte, puis suppression sous 30 jours</td></tr>
+                    <tr><td>Adresse, ville et téléphone de livraison</td><td>Livrer et suivre la commande</td><td>Exécution du contrat</td><td>Conservés avec la commande (historique) — 5 ans maximum</td></tr>
+                    <tr><td>Contenu du panier</td><td>Conserver votre panier entre deux visites</td><td>Intérêt légitime</td><td>Jusqu'à la commande ou 30 jours d'inactivité</td></tr>
+                    <tr><td>Configurations PC enregistrées</td><td>Retrouver vos configurations</td><td>Exécution du contrat</td><td>Durée du compte</td></tr>
+                    <tr><td>Notifications du compte (avancement des commandes, alertes)</td><td>Vous informer de vos commandes et des produits que vous suivez</td><td>Exécution du contrat ; consentement pour les promotions et alertes (modifiable dans vos préférences)</td><td>Supprimées 90 jours après lecture, ou à la suppression du compte</td></tr>
+                    <tr><td>Produits suivis (retour en stock, baisse de prix)</td><td>Vous prévenir une seule fois</td><td>Consentement (vous les ajoutez et retirez vous-même)</td><td>Jusqu'au retrait ou à la suppression du compte</td></tr>
+                    <tr><td>Nom, e-mail et message envoyés depuis la page Contact</td><td>Répondre à votre demande</td><td>Intérêt légitime (votre demande)</td><td>1 an après la réponse</td></tr>
+                    <tr><td>E-mail d'un visiteur abonné à la lettre des nouveautés</td><td>Envoyer la lettre des nouveautés</td><td>Consentement (case non cochée, puis confirmation par lien)</td><td>Jusqu'à la désinscription (un clic dans chaque e-mail) : l'adresse est alors supprimée</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p><strong>Aucune donnée bancaire</strong> n'est demandée ni stockée par TechStore. Pour le paiement par carte, vous êtes redirigé vers la page sécurisée de <strong>Stripe</strong> (prestataire de paiement certifié PCI DSS), qui reçoit directement les informations de carte. TechStore transmet à Stripe uniquement le numéro de commande, la liste des articles et le montant : ni votre nom, ni votre adresse, ni votre téléphone. TechStore conserve en retour l'identifiant de la transaction et son statut. Aucune donnée n'est vendue ni utilisée à des fins publicitaires ; en dehors de Stripe pour le paiement par carte, aucune donnée n'est transmise à des tiers.</p>
+        <h2>Cookies et traceurs</h2>
+        <p>TechStore n'utilise <strong>aucun cookie de mesure d'audience ni de publicité</strong> ; aucune bannière de consentement n'est donc nécessaire. Seuls des cookies strictement nécessaires sont déposés :</p>
+        <div class="table-wrap">
+            <table class="table table-compact">
+                <thead><tr><th>Nom</th><th>Rôle</th><th>Durée</th></tr></thead>
+                <tbody>
+                    <tr><td class="mono">.AspNetCore.Identity.Application</td><td>Maintenir votre session une fois connecté</td><td>Session, ou 14 jours si « Se souvenir de moi »</td></tr>
+                    <tr><td class="mono">.AspNetCore.Antiforgery.*</td><td>Protéger les formulaires contre les requêtes intersites (CSRF)</td><td>Session</td></tr>
+                    <tr><td class="mono">ts_panier</td><td>Identifier le panier d'un visiteur non connecté</td><td>30 jours</td></tr>
+                    <tr><td class="mono">ts_nouveautes_vu</td><td>Stockage local du navigateur (pas un cookie, jamais envoyé au serveur) : date de votre dernière consultation des nouveautés</td><td>Jusqu'à l'effacement des données du navigateur</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p>Les polices et bibliothèques sont hébergées sur le même serveur que le site : votre adresse IP n'est transmise à aucun service tiers (pas de Google Fonts ni de CDN).</p>
+        <h2>Sécurité</h2>
+        <p>Mots de passe hachés par ASP.NET Core Identity, connexion HTTPS, verrouillage après 5 tentatives, accès aux commandes limité à leur propriétaire et à l'administrateur.</p>
+        <h2>Vos droits</h2>
+        <p>Vous disposez d'un droit d'accès, de rectification, d'opposition et de suppression. Vous pouvez modifier votre nom et votre ville depuis <a asp-controller="Compte" asp-action="Profil">Mon profil</a>. Pour toute autre demande, notamment la <strong>suppression de votre compte et de vos données</strong>, écrivez à <a href="/contact?sujet=Donnees">contact@@techstore.ma</a> : réponse sous 30 jours. Vous pouvez aussi saisir la CNDP (www.cndp.ma).</p>
+        <h2>Mineurs</h2>
+        <p>La création d'un compte est réservée aux personnes de 18 ans ou plus.</p>
+    </div>
+</div>

@@ -1,0 +1,42 @@
+@model List<(string Produit, string Credit, string? Source)>
+@{ ViewData["Title"] = "Licences et crédits"; }
+<div class="container" style="max-width:960px">
+    <partial name="_LegalHead" model='("Crédits", "Licences et crédits", "Bibliothèques, polices et ressources utilisées, toutes hébergées avec le site.")' />
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Ressource</th><th>Version</th><th>Usage</th><th>Licence</th></tr></thead>
+            <tbody>
+                <tr><td>ASP.NET Core · Entity Framework Core · Identity</td><td class="mono">8.0</td><td class="muted">Framework MVC, accès aux données, comptes</td><td>MIT</td></tr>
+                <tr><td>Stripe.net</td><td class="mono">53.2.1</td><td class="muted">Paiement par carte (Stripe Checkout, mode test)</td><td>Apache-2.0</td></tr>
+                <tr><td>three.js</td><td class="mono">r187</td><td class="muted">Scène 3D de l'accueil</td><td>MIT</td></tr>
+                <tr><td>ASP.NET Core SignalR (client JavaScript)</td><td class="mono">8.0.7</td><td class="muted">Notifications en temps réel</td><td>MIT</td></tr>
+                <tr><td>Apache ECharts</td><td class="mono">5.6.0</td><td class="muted">Graphiques du tableau de bord</td><td>Apache-2.0</td></tr>
+                <tr><td>Lucide</td><td class="mono">0.469.0</td><td class="muted">Icônes</td><td>ISC</td></tr>
+                <tr><td>Bootstrap (grille uniquement)</td><td class="mono">5.3</td><td class="muted">Utilitaires de mise en page</td><td>MIT</td></tr>
+                <tr><td>jQuery · jQuery Validation · Unobtrusive</td><td class="mono">3.7 · 1.21 · 4.0</td><td class="muted">Validation des formulaires côté client</td><td>MIT</td></tr>
+                <tr><td>Inter · Space Grotesk · JetBrains Mono</td><td class="mono">—</td><td class="muted">Polices (fichiers woff2 auto-hébergés)</td><td>SIL Open Font License 1.1</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <h2 class="h3 mt-5 mb-2">Photos des produits</h2>
+    <p class="small muted">Photos sous licence libre issues de Wikimedia Commons, téléchargées et hébergées par TechStore : votre navigateur ne contacte aucun site tiers pour les afficher. Certaines photos montrent un modèle proche de la même gamme.</p>
+    @if (Model.Count == 0)
+    {
+        <p class="small muted">Les photos sont en cours d'import.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Produit</th><th>Auteur · licence</th><th>Source</th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        <tr><td>@c.Produit</td><td class="muted" style="overflow-wrap:anywhere">@c.Credit</td><td>@if (c.Source is not null) { <a href="@c.Source" rel="noopener noreferrer nofollow" target="_blank">Commons</a> } else { <span class="muted">—</span> }</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <p class="small muted mt-3">Les marques citées (AMD, Intel, NVIDIA, ASUS, etc.) appartiennent à leurs propriétaires ; elles servent uniquement à décrire les produits du catalogue. Les logos des marques, affichés sur les cartes produits, sont reproduits sans modification ni déformation et appartiennent à leurs titulaires ; leur présence n'indique aucun partenariat. Aucun avis client n'est affiché.</p>
+</div>

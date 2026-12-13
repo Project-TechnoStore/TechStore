@@ -1,0 +1,38 @@
+@model Commande
+@{ ViewData["Title"] = $"Bon de livraison {Model.Numero}"; var colis = Model.Lignes.Sum(l => l.Quantite); }
+<div class="container" style="max-width:860px;padding-top:36px">
+    <div class="row-between no-print mb-3">
+        <a class="btn btn-text" asp-action="Details" asp-route-id="@Model.Id"><i data-lucide="arrow-left"></i>Retour</a>
+        <button class="btn btn-primary" type="button" data-print><i data-lucide="printer"></i>Imprimer le bon</button>
+    </div>
+    <article class="card card-pad bon-livraison" style="padding:40px">
+        <div class="row-between">
+            <div class="brand"><partial name="_LogoSymbole" model='"bon"' /><span class="wordmark">Tech<span>Store</span></span></div>
+            <div style="text-align:right"><div class="tiny subtle">Bon de livraison</div><div class="mono" style="font-size:1.2rem;font-weight:600">@Model.Numero</div></div>
+        </div>
+        <div class="grid grid-2 mt-4">
+            <div><div class="tiny subtle">Expéditeur</div><p class="small mb-0">TechStore<br />Casablanca, Maroc<br /><a href="/contact">contact@techstore.ma</a></p></div>
+            <div class="bl-dest"><div class="tiny subtle">Destinataire</div><p class="mb-0" style="font-size:1.05rem"><strong>@Model.NomLivraison</strong><br />@Model.AdresseLivraison<br /><strong>@Model.VilleLivraison</strong><br />Tél. @Model.TelephoneLivraison</p></div>
+        </div>
+        <div class="grid grid-4 mt-3 small">
+            <div><div class="tiny subtle">Date de commande</div>@Model.Date.ToLocalTime().ToString("dd/MM/yyyy")</div>
+            <div><div class="tiny subtle">Transporteur</div>@(Model.Transporteur ?? "—")</div>
+            <div><div class="tiny subtle">N° de suivi</div><span class="mono">@(Model.NumeroSuivi ?? "—")</span></div>
+            <div><div class="tiny subtle">À encaisser</div><strong>@(Model.Paiement?.Mode == ModePaiement.ALaLivraison && Model.Paiement.Statut == StatutPaiement.EnAttente ? Model.Total.Mad() : "Rien (déjà payé)")</strong></div>
+        </div>
+        <div class="table-wrap mt-3">
+            <table class="table table-compact">
+                <thead><tr><th style="width:36px"></th><th>Article</th><th>Référence</th><th class="num">Quantité</th></tr></thead>
+                <tbody>
+                    @foreach (var l in Model.Lignes) { <tr><td><span class="bl-case" aria-hidden="true"></span></td><td>@l.NomProduit</td><td class="mono small">@l.Produit?.Reference</td><td class="num"><strong>@l.Quantite</strong></td></tr> }
+                </tbody>
+                <tfoot><tr><td></td><td colspan="2"><strong>Total des articles</strong></td><td class="num"><strong>@colis</strong></td></tr></tfoot>
+            </table>
+        </div>
+        <div class="grid grid-2 mt-4 bl-signatures">
+            <div><div class="tiny subtle">Préparé par</div><div class="bl-ligne"></div></div>
+            <div><div class="tiny subtle">Reçu en bon état par le client (nom, date, signature)</div><div class="bl-ligne"></div></div>
+        </div>
+        <p class="tiny subtle mt-3 mb-0">Document de livraison sans prix unitaires. Le client vérifie les articles en présence du livreur.</p>
+    </article>
+</div>

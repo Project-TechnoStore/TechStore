@@ -1,0 +1,84 @@
+@model ComparaisonViewModel
+@{ ViewData["Title"] = "Comparer"; }
+<div class="container">
+    <header class="page-head">
+        <nav class="breadcrumb" aria-label="Fil d'Ariane"><a asp-controller="Home" asp-action="Index">Accueil</a><i data-lucide="chevron-right"></i><a href="/catalogue">Catalogue</a><i data-lucide="chevron-right"></i><span aria-current="page">Comparer</span></nav>
+        <h1>Comparer</h1>
+        <p class="lead mb-0">Jusqu'à 4 produits d'une même catégorie, caractéristique par caractéristique.</p>
+    </header>
+
+    @if (Model.Erreur is not null)
+    {
+        <div class="alert alert-warn mb-3"><i data-lucide="triangle-alert"></i><span>@Model.Erreur</span></div>
+    }
+
+    @if (Model.Produits.Count < 2)
+    {
+        <div class="card empty">
+            <div class="e-ico"><i data-lucide="scale"></i></div>
+            <h3>Sélectionnez au moins deux produits.</h3>
+            <p>Dans le catalogue, cochez « Comparer » sur 2 à 4 produits de la même catégorie.</p>
+            <a class="btn btn-primary mt-2" href="/catalogue">Aller au catalogue</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <caption class="sr-only">Comparaison de @Model.Produits.Count produits</caption>
+                <thead>
+                    <tr>
+                        <th scope="col" style="width:200px">Caractéristique</th>
+                        @foreach (var p in Model.Produits)
+                        {
+                            <th scope="col" style="text-transform:none;letter-spacing:0;font-family:var(--font-body)">
+                                <div class="cell-prod" style="min-width:180px">
+                                    <span class="thumb">@if (p.ImageUrl is not null) { <img src="@p.ImageUrl" alt="" width="96" height="72" loading="lazy" /> } else { <i data-lucide="@p.Categorie?.Icone"></i> }</span>
+                                    <a class="small" style="color:var(--text);font-weight:600;white-space:normal" asp-controller="Produit" asp-action="Details" asp-route-id="@p.Id">@p.Nom</a>
+                                </div>
+                            </th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @{ var meilleurPrix = Model.Produits.Min(p => p.PrixActuel); }
+                    <tr>
+                        <th scope="row" class="muted" style="font:inherit">Prix</th>
+                        @foreach (var p in Model.Produits)
+                        {
+                            <td><span class="price" style="font-size:1.05rem">@p.PrixActuel.Mad()</span> @if (p.EnPromo) { <s class="price-old">@p.Prix.Mad()</s> } @if (p.PrixActuel == meilleurPrix) { <span class="badge badge-ok">Le moins cher</span> }</td>
+                        }
+                    </tr>
+                    <tr>
+                        <th scope="row" class="muted" style="font:inherit">Disponibilité</th>
+                        @foreach (var p in Model.Produits)
+                        {
+                            <td>@if (p.EnRupture) { <span class="stock stock-out">Rupture</span> } else { <span class="stock stock-ok">@p.Stock en stock</span> }</td>
+                        }
+                    </tr>
+                    <tr><th scope="row" class="muted" style="font:inherit">Marque</th>@foreach (var p in Model.Produits) { <td>@p.Marque</td> }</tr>
+                    @foreach (var cle in Model.Cles)
+                    {
+                        var valeurs = Model.Produits.Select(p => p.ListeCaracteristiques().FirstOrDefault(c => c.Key == cle).Value ?? "—").ToList();
+                        var differe = valeurs.Distinct().Count() > 1;
+                        <tr>
+                            <th scope="row" class="muted" style="font:inherit">@cle @if (differe) { <span class="sr-only">(valeurs différentes)</span> }</th>
+                            @foreach (var v in valeurs) { <td style="@(differe ? "color:var(--text)" : "color:var(--muted)")">@v</td> }
+                        </tr>
+                    }
+                    <tr>
+                        <td></td>
+                        @foreach (var p in Model.Produits)
+                        {
+                            <td>
+                                <form asp-controller="Panier" asp-action="Ajouter" asp-route-id="@p.Id" method="post" data-ajax-cart>
+                                    <button class="btn btn-primary btn-sm" type="submit" disabled="@p.EnRupture"><i data-lucide="shopping-bag"></i>Ajouter</button>
+                                </form>
+                            </td>
+                        }
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

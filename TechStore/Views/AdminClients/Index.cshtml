@@ -1,0 +1,50 @@
+@model List<TechStore.Controllers.LigneClient>
+@{ ViewData["Title"] = "Clients"; string filtre = ViewBag.Filtre; int pg = ViewBag.Page, pages = ViewBag.Pages; }
+<div class="container">
+    <header class="admin-head">
+        <div><span class="eyebrow">Administration</span><h1>Clients</h1></div>
+        <a class="btn btn-ghost" asp-action="NouvelAdmin"><i data-lucide="user-plus"></i>Nouvel administrateur</a>
+    </header>
+    <partial name="_AdminTabs" />
+    <form method="get" class="row mb-3">
+        <input type="hidden" name="filtre" value="@filtre" />
+        <label class="sr-only" for="uq">Rechercher</label>
+        <input id="uq" class="input" name="q" value="@ViewBag.Q" placeholder="Nom, e-mail, ville…" style="max-width:300px;min-height:42px;font-size:14px" />
+        <button class="btn btn-ghost btn-sm" type="submit" data-no-loading><i data-lucide="search"></i>Rechercher</button>
+        <div class="row" style="margin-left:auto">
+            @foreach (var (v, l) in new[] { ("clients", "Clients"), ("suspendus", "Suspendus"), ("admins", "Administrateurs") })
+            {
+                <a class="chip @(filtre == v ? "active" : "")" aria-current="@(filtre == v ? "true" : "false")" href="@Url.Action("Index", new { q = ViewBag.Q, filtre = v })">@l</a>
+            }
+        </div>
+    </form>
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Client</th><th>Ville</th><th>Inscription</th><th class="center">Commandes</th><th class="num">Total payé</th><th>Dernière commande</th><th>État</th><th class="right"></th></tr></thead>
+            <tbody>
+                @if (Model.Count == 0) { <tr><td colspan="8" class="muted" style="text-align:center;padding:36px">Aucun compte pour ce filtre.</td></tr> }
+                @foreach (var u in Model)
+                {
+                    <tr class="@(u.Suspendu ? "row-muted" : "")">
+                        <td><strong class="small" style="display:block">@u.NomComplet</strong><span class="tiny subtle">@u.Email</span></td>
+                        <td class="small muted">@(u.Ville ?? "—")</td>
+                        <td class="small nowrap">@u.DateInscription.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                        <td class="center mono small">@u.Commandes</td>
+                        <td class="num nowrap"><strong>@u.Depense.Mad()</strong></td>
+                        <td class="small nowrap">@(u.DerniereCommande?.ToLocalTime().ToString("dd/MM/yyyy") ?? "—")</td>
+                        <td>@if (u.Suspendu) { <span class="badge badge-danger">Suspendu</span> } else if (u.Admin) { <span class="badge badge-info">Administrateur</span> } else { <span class="badge badge-ok">Actif</span> }</td>
+                        <td><div class="actions-ctl"><a class="btn btn-ghost btn-sm" asp-action="Details" asp-route-id="@u.Id"><i data-lucide="user-round"></i>Fiche</a></div></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (pages > 1)
+    {
+        <nav class="pager mt-3" aria-label="Pages">
+            @if (pg > 1) { <a class="btn btn-ghost btn-sm" href="@Url.Action("Index", new { q = ViewBag.Q, filtre, page = pg - 1 })"><i data-lucide="chevron-left"></i>Précédent</a> }
+            <span class="small muted">Page @(pg) / @pages · @ViewBag.Total compte(s)</span>
+            @if (pg < pages) { <a class="btn btn-ghost btn-sm" href="@Url.Action("Index", new { q = ViewBag.Q, filtre, page = pg + 1 })">Suivant<i data-lucide="chevron-right"></i></a> }
+        </nav>
+    }
+</div>

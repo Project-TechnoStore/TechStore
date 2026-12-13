@@ -1,0 +1,142 @@
+@model Commande
+@{
+    ViewData["Title"] = $"Commande {Model.Numero}";
+    var sousTotal = Model.Lignes.Sum(l => l.SousTotal);
+    var estAdmin = User.IsInRole(Roles.Administrateur);
+    var enAttente = Model.Statut == StatutCommande.AttentePaiement;
+    var remboursable = estAdmin && Model.Paiement is { Mode: ModePaiement.Carte, Statut: StatutPaiement.Accepte, StripePaymentIntentId: not null };
+}
+<div class="container">
+    <header class="page-head">
+        <nav class="breadcrumb" aria-label="Fil d'Ariane">
+            @if (User.IsInRole(Roles.Administrateur)) { <a asp-controller="AdminCommandes" asp-action="Index">Commandes</a> } else { <a asp-action="MesCommandes">Mes commandes</a> }
+            <i data-lucide="chevron-right"></i><span aria-current="page">@Model.Numero</span>
+        </nav>
+        <div class="row-between">
+            <div>
+                <h1 class="mono" style="font-size:clamp(1.6rem,3vw,2.3rem);letter-spacing:-.02em">@Model.Numero</h1>
+                <p class="muted mb-0">Passée le @Model.Date.ToLocalTime().ToString("dd/MM/yyyy à HH:mm")@(User.IsInRole(Roles.Administrateur) ? $" par {Model.Utilisateur?.NomComplet}" : "")</p>
+            </div>
+            <div class="row">
+                <a class="btn btn-ghost" asp-action="Facture" asp-route-id="@Model.Id"><i data-lucide="file-text"></i>Récapitulatif PDF</a>
+                @if (estAdmin) { <a class="btn btn-ghost" asp-action="BonLivraison" asp-route-id="@Model.Id"><i data-lucide="package-check"></i>Bon de livraison</a> }
+                @if (enAttente && !estAdmin)
+                {
+                    <form action="/paiement/reprendre/@Model.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <button class="btn btn-primary" type="submit"><i data-lucide="credit-card"></i>Payer @Model.Total.Mad()</button>
+                    </form>
+                }
+                @if (remboursable)
+                {
+                    <form asp-controller="AdminCommandes" asp-action="Rembourser" asp-route-id="@Model.Id" method="post"
+                          data-confirm="@(Model.PeutEtreAnnulee ? $"Annuler la commande et rembourser {Model.Total.Mad()} sur la carte du client ? Le stock sera réintégré." : $"Rembourser {Model.Total.Mad()} sur la carte du client ? La commande est déjà expédiée : le stock ne change pas.")">
+                        <button class="btn btn-ghost" type="submit"><i data-lucide="undo-2"></i>Rembourser</button>
+                    </form>
+                }
+                @if (Model.PeutEtreAnnulee && !(remboursable))
+                {
+                    <form asp-action="Annuler" asp-route-id="@Model.Id" method="post" data-confirm="Annuler cette commande ? Cette action est définitive.">
+                        <button class="btn btn-danger" type="submit"><i data-lucide="circle-x"></i>Annuler</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </header>
+
+    @if (enAttente)
+    {
+        <div class="alert alert-warn mb-3" @(Context.Request.Query["verif"] == "1" ? "data-actualiser=6" : "")>
+            <i data-lucide="clock"></i>
+            <span>Paiement par carte en attente. Le stock est réservé pendant 30 minutes ; sans paiement, la commande sera annulée automatiquement.</span>
+        </div>
+    }
+    <div class="card card-pad mb-3"><partial name="_Suivi" model="Model" /></div>
+
+    <div class="cart-layout">
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th scope="col">Produit</th><th scope="col" class="num">Prix unitaire figé</th><th scope="col" class="num">Qté</th><th scope="col" class="num">Sous-total</th></tr></thead>
+                <tbody>
+                    @foreach (var l in Model.Lignes)
+                    {
+                        <tr>
+                            <td><div class="cell-prod"><span class="thumb">@if (l.Produit?.ImageUrl is not null) { <img src="@l.Produit.ImageUrl" alt="" width="96" height="72" loading="lazy" /> } else { <i data-lucide="@(l.Produit?.Categorie?.Icone ?? "package")"></i> }</span><span>@l.NomProduit</span></div></td>
+                            <td class="num">@l.PrixUnitaire.Mad()</td>
+                            <td class="num">@l.Quantite</td>
+                            <td class="num"><strong>@l.SousTotal.Mad()</strong></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <aside class="card summary">
+            <h2 style="font-size:1.1rem">Montant</h2>
+            <div class="summary-row"><span>Sous-total</span><strong>@sousTotal.Mad()</strong></div>
+            @if (Model.Remise > 0) { <div class="summary-row"><span>Remise (code <span class="mono">@Model.CodePromo</span>)</span><strong>-@Model.Remise.Mad()</strong></div> }
+            <div class="summary-row"><span>Livraison</span><strong>@(Model.FraisLivraison == 0 ? "Offerte" : Model.FraisLivraison.Mad())</strong></div>
+            <div class="summary-row summary-total"><span>Total</span><strong>@Model.Total.Mad()</strong></div>
+            <h2 style="font-size:1.1rem" class="mt-3">Paiement</h2>
+            <p class="small muted mb-1">@Model.Paiement?.Mode.Libelle()</p>
+            <span class="badge @(Model.Paiement?.Statut == StatutPaiement.Accepte ? "badge-ok" : Model.Paiement?.Statut == StatutPaiement.Rembourse ? "badge-info" : "badge-warn")">@Model.Paiement?.Statut.Libelle()</span>
+            <span class="tiny subtle mono" style="display:block;margin-top:8px">Réf. @Model.Paiement?.Reference</span>
+            @if (Model.Paiement?.Mode == ModePaiement.Carte)
+            {
+                <p class="tiny subtle mt-1 mb-0"><i data-lucide="lock-keyhole" style="width:12px;height:12px;vertical-align:-1px"></i> @(Model.Paiement.StripePaymentIntentId?.StartsWith("demo_") == true || Model.Paiement.StripeSessionId?.StartsWith("demo_") == true ? "Carte de test (banque de démonstration), aucun débit réel." : "Carte saisie chez Stripe, jamais sur TechStore.")</p>
+            }
+            <h2 style="font-size:1.1rem" class="mt-3">Livraison</h2>
+            <p class="small muted mb-0">@Model.NomLivraison<br />@Model.AdresseLivraison<br />@Model.VilleLivraison · @Model.TelephoneLivraison</p>
+            @if (Model.Transporteur is not null || Model.NumeroSuivi is not null || Model.DateExpedition is not null)
+            {
+                <div class="suivi-box mt-2">
+                    <span class="tiny subtle">Expédition@(Model.DateExpedition is { } de ? " du " + de.ToLocalTime().ToString("dd/MM/yyyy") : "")</span>
+                    @if (Model.Transporteur is not null) { <strong class="small" style="display:block"><i data-lucide="truck"></i> @Model.Transporteur</strong> }
+                    @if (Model.NumeroSuivi is not null) { <span class="small">N° de suivi : <span class="mono">@Model.NumeroSuivi</span></span> }
+                </div>
+            }
+            @if (estAdmin && Model.Statut is not (StatutCommande.Annulee or StatutCommande.AttentePaiement))
+            {
+                <form asp-controller="AdminCommandes" asp-action="Suivi" asp-route-id="@Model.Id" method="post" class="stack mt-2" style="--gap:8px">
+                    <label class="label" for="transporteur">Transporteur</label>
+                    <select class="select" id="transporteur" name="transporteur">
+                        <option value="">— Non renseigné —</option>
+                        @foreach (var t in TechStore.Controllers.AdminCommandesController.Transporteurs) { <option value="@t" selected="@(Model.Transporteur == t)">@t</option> }
+                    </select>
+                    <label class="label" for="numeroSuivi">Numéro de suivi</label>
+                    <input class="input mono" id="numeroSuivi" name="numeroSuivi" value="@Model.NumeroSuivi" maxlength="60" />
+                    <button class="btn btn-ghost btn-sm" type="submit"><i data-lucide="save"></i>Enregistrer le suivi</button>
+                    <span class="help">Visible par le client sur sa commande.</span>
+                </form>
+            }
+        </aside>
+    </div>
+
+    @if (estAdmin)
+    {
+        <section class="mt-4" id="notes" aria-labelledby="notes-titre">
+            <h2 id="notes-titre" class="h3 mb-2"><i data-lucide="sticky-note"></i> Notes internes <span class="tiny subtle">jamais visibles par le client</span></h2>
+            <div class="card card-pad">
+                @if (Model.Notes.Count == 0) { <p class="small muted">Aucune note pour cette commande.</p> }
+                <ul class="notes-list">
+                    @foreach (var n in Model.Notes.OrderBy(n => n.Date))
+                    {
+                        <li><div class="tiny subtle">@n.Auteur · @n.Date.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div><p class="small mb-0" style="white-space:pre-line">@n.Texte</p></li>
+                    }
+                </ul>
+                <form asp-controller="AdminCommandes" asp-action="Note" asp-route-id="@Model.Id" method="post" class="stack mt-2" style="--gap:8px">
+                    <label class="label" for="note">Ajouter une note</label>
+                    <textarea class="textarea" id="note" name="texte" rows="2" maxlength="1000" required placeholder="Client rappelé, livraison à décaler au samedi…"></textarea>
+                    <div><button class="btn btn-ghost btn-sm" type="submit"><i data-lucide="plus"></i>Ajouter la note</button></div>
+                </form>
+            </div>
+        </section>
+    }
+
+    @if (estAdmin && Model.Paiement?.Transactions.Count > 0)
+    {
+        <section class="mt-4" aria-labelledby="tx-titre">
+            <h2 id="tx-titre" class="h3 mb-2">Transactions de paiement</h2>
+            <partial name="~/Views/AdminCommandes/_Transactions.cshtml" model="Model.Paiement.Transactions.OrderByDescending(t => t.Date).ToList()" />
+        </section>
+    }
+</div>

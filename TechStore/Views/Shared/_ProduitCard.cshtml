@@ -1,0 +1,66 @@
+@model Produit
+@{
+    var comparer = ViewData["Comparer"] as bool? ?? false;
+    var specs = Model.ListeCaracteristiques().Take(3);
+}
+<article class="card spot product">
+    <div class="product-visual @(Model.EnRupture ? "rupture" : "") @(Model.ImageUrl is null ? "" : "has-photo")">
+        @if (Model.ImageUrl is not null)
+        {
+            <img class="pv-img" src="@Model.ImageUrl" alt="@Model.Marque @Model.Nom" width="960" height="720" loading="lazy" decoding="async" />
+        }
+        else
+        {
+            <i data-lucide="@(Model.Categorie?.Icone ?? "package")" class="pv-ico"></i>
+        }
+    </div>
+    @* Badges et comparaison sous la photo : le produit reste entièrement visible. *@
+    <div class="pv-bar">
+        <div class="pv-tags">
+            @if (Model.EnRupture) { <span class="badge badge-danger">Rupture</span> }
+            else if (Model.EnPromo) { <span class="badge badge-promo" title="Prix promotionnel">-@Model.PourcentagePromo %</span> }
+            else if (Model.EnVedette) { <span class="badge badge-ok"><i data-lucide="sparkles"></i>Sélection</span> }
+            @if (Model.TypeComposant != TypeComposant.Aucun) { <span class="badge badge-neutral" title="Composant disponible dans le configurateur PC"><i data-lucide="wrench"></i><span class="bl">Config PC</span></span> }
+        </div>
+        @if (comparer)
+        {
+            <label class="compare-check pv-compare">
+                <input type="checkbox" name="ids" value="@Model.Id" form="compare-form" data-cat="@Model.CategorieId" />
+                Comparer<span class="sr-only"> @Model.Nom</span>
+            </label>
+        }
+    </div>
+    <div class="product-body">
+        @{ var logo = LogosMarques.Pour(Model.Marque); }
+        <div class="product-meta">
+            <span class="product-cat">@Model.Categorie?.Nom</span>
+            @if (logo is not null)
+            {
+                <img class="product-logo" src="@logo.Url" alt="@Model.Marque" width="@Math.Round(logo.Largeur * .72)" height="@Math.Round(logo.Hauteur * .72)" loading="lazy" decoding="async" />
+            }
+            else
+            {
+                <span class="product-brand">@Model.Marque</span>
+            }
+        </div>
+        <h3 class="product-name"><a asp-controller="Produit" asp-action="Details" asp-route-id="@Model.Id">@Model.Nom</a></h3>
+        <div class="product-specs">
+            @foreach (var s in specs) { <span>@s.Value</span> }
+        </div>
+        <div class="product-foot">
+            <div>
+                @if (Model.EnPromo) { <s class="price-old">@Model.Prix.Mad()</s> }
+                <div class="price @(Model.EnPromo ? "price-promo" : "")">@Model.PrixActuel.Mad()</div>
+                @if (Model.EnRupture) { <span class="stock stock-out">Indisponible</span> }
+                else if (Model.Stock <= 3) { <span class="stock stock-low">Plus que @Model.Stock en stock</span> }
+                else { <span class="stock stock-ok">En stock</span> }
+            </div>
+            <form asp-controller="Panier" asp-action="Ajouter" asp-route-id="@Model.Id" method="post" data-ajax-cart>
+                <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                <button class="add-btn" type="submit" disabled="@Model.EnRupture" aria-label="Ajouter « @Model.Nom » au panier">
+                    <i data-lucide="@(Model.EnRupture ? "ban" : "plus")"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</article>

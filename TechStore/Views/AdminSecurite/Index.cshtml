@@ -1,0 +1,47 @@
+@{ ViewData["Title"] = "Sécurité"; bool active = ViewBag.Active, dispo = ViewBag.EmailDisponible, dev = ViewBag.ModeDev, envoye = ViewBag.CodeEnvoye; }
+<div class="container" style="max-width:860px">
+    <header class="admin-head"><div><span class="eyebrow">Administration</span><h1>Sécurité du compte</h1></div></header>
+    <partial name="_AdminTabs" />
+    <section class="card card-pad">
+        <div class="row-between">
+            <h2 class="card-title mb-0"><i data-lucide="shield-check"></i>Double authentification par e-mail</h2>
+            @if (active) { <span class="badge badge-ok"><i data-lucide="check"></i>Activée</span> } else { <span class="badge badge-warn">Désactivée</span> }
+        </div>
+        <p class="small muted mt-2">À chaque connexion, après le mot de passe, un code à 6 chiffres est envoyé à <strong>@ViewBag.Email</strong>. Un mot de passe volé ne suffit plus pour entrer dans l'administration.</p>
+        @if (dev)
+        {
+            <div class="alert alert-warn"><i data-lucide="terminal"></i><span>Aucun serveur SMTP n'est configuré : en développement, les codes sont écrits dans la console du serveur. En production, configurez la section « Smtp » dans les user-secrets avant d'activer cette option.</span></div>
+        }
+        else if (!dispo)
+        {
+            <div class="alert alert-warn"><i data-lucide="mail-x"></i><span>Aucun serveur d'envoi d'e-mails n'est configuré : impossible d'activer la double authentification.</span></div>
+        }
+
+        @if (!active && dispo)
+        {
+            <form asp-action="EnvoyerCode" method="post" class="mt-2"><button class="btn @(envoye ? "btn-ghost" : "btn-primary")" type="submit"><i data-lucide="mail"></i>@(envoye ? "Renvoyer un code" : "Recevoir un code d'activation")</button></form>
+            @if (envoye)
+            {
+                <form asp-action="Activer" method="post" class="mt-3 stack" style="--gap:8px;max-width:360px">
+                    <label class="label" for="code">Code reçu</label>
+                    <div class="row" style="flex-wrap:nowrap"><input class="input mono code-input" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required autofocus /><button class="btn btn-primary" type="submit">Activer</button></div>
+                </form>
+            }
+        }
+        @if (active)
+        {
+            <form asp-action="Desactiver" method="post" class="mt-3 stack" style="--gap:8px;max-width:420px">
+                <label class="label" for="mdp">Mot de passe actuel, pour désactiver</label>
+                <div class="row" style="flex-wrap:nowrap"><input class="input" id="mdp" name="motDePasse" type="password" autocomplete="current-password" required /><button class="btn btn-danger" type="submit">Désactiver</button></div>
+            </form>
+        }
+    </section>
+    <section class="card card-pad mt-3">
+        <h2 class="card-title"><i data-lucide="lock-keyhole"></i>Protections déjà en place</h2>
+        <ul class="small muted" style="margin:0;padding-left:18px;display:grid;gap:6px">
+            <li>Compte verrouillé 15 minutes après 5 mots de passe erronés ; 10 tentatives par minute au maximum.</li>
+            <li>Session de 8 heures, cookie inaccessible au JavaScript ; un compte suspendu est déconnecté en moins d'une minute.</li>
+            <li>Chaque action de l'administration est inscrite dans le <a asp-controller="AdminJournal" asp-action="Index" style="text-decoration:underline">journal d'activité</a>.</li>
+        </ul>
+    </section>
+</div>

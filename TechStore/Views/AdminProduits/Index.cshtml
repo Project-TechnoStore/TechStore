@@ -1,0 +1,102 @@
+@model List<Produit>
+@{ ViewData["Title"] = "Produits"; string filtre = ViewBag.Filtre; var retour = Context.Request.Path + Context.Request.QueryString; }
+<div class="container">
+    <header class="admin-head">
+        <div><span class="eyebrow">Administration</span><h1>Produits</h1></div>
+        <div class="row">
+            <a class="btn btn-ghost" asp-action="Import"><i data-lucide="upload"></i>Importer</a>
+            <a class="btn btn-ghost" asp-action="Export"><i data-lucide="file-spreadsheet"></i>Exporter</a>
+            <a class="btn btn-primary" asp-action="Create"><i data-lucide="plus"></i>Nouveau produit</a>
+        </div>
+    </header>
+    <partial name="_AdminTabs" />
+
+    <form method="get" class="row mb-3">
+        <label class="sr-only" for="aq">Rechercher</label>
+        <input id="aq" class="input" name="q" value="@ViewBag.Q" placeholder="Nom, référence, marque…" style="max-width:280px;min-height:42px;font-size:14px" />
+        <label class="sr-only" for="acat">Catégorie</label>
+        <select id="acat" class="select" name="categorieId" asp-items="ViewBag.Categories" style="max-width:220px;min-height:42px;font-size:14px" data-autosubmit><option value="">Toutes catégories</option></select>
+        <input type="hidden" name="filtre" value="@filtre" />
+        <button class="btn btn-ghost btn-sm" type="submit" data-no-loading><i data-lucide="search"></i>Filtrer</button>
+        <div class="row" style="margin-left:auto">
+            @foreach (var (v, l) in new[] { ("tous", "Tous"), ("rupture", "Rupture"), ("faible", "Stock faible"), ("promo", "En promotion"), ("inactifs", "Désactivés") })
+            {
+                <a class="chip @(filtre == v ? "active" : "")" aria-current="@(filtre == v ? "true" : "false")" href="@Url.Action("Index", new { q = ViewBag.Q, categorieId = ViewBag.CategorieId, filtre = v })">@l</a>
+            }
+        </div>
+    </form>
+
+    @* Actions groupées : les cases de la liste sont rattachées à ce formulaire (attribut form). *@
+    <form asp-action="Groupe" method="post" id="groupe-form" class="bulk-bar" data-bulk hidden>
+        <input type="hidden" name="returnUrl" value="@retour" />
+        <span class="small"><strong data-bulk-count>0</strong> sélectionné(s)</span>
+        <label class="sr-only" for="g-action">Action</label>
+        <select class="select select-sm" id="g-action" name="action" data-bulk-action required>
+            <option value="">Choisir une action…</option>
+            <option value="promo">Appliquer une remise (%)</option>
+            <option value="fin-promo">Retirer la promotion</option>
+            <option value="stock">Ajuster le stock</option>
+            <option value="categorie">Changer de catégorie</option>
+            <option value="vedette">Mettre en vedette</option>
+            <option value="retirer-vedette">Retirer de la vedette</option>
+            <option value="activer">Activer</option>
+            <option value="desactiver">Désactiver</option>
+        </select>
+        <span data-bulk-for="promo" hidden class="row" style="gap:6px;flex-wrap:nowrap">
+            <label class="sr-only" for="g-pct">Remise en pourcentage</label><input class="input input-sm" id="g-pct" name="pourcentage" type="number" min="1" max="90" placeholder="%" style="width:76px" />
+            <label class="tiny subtle" for="g-fin">jusqu'au</label><input class="input input-sm" id="g-fin" name="promoFin" type="date" />
+        </span>
+        <span data-bulk-for="stock" hidden><label class="sr-only" for="g-delta">Variation de stock</label><input class="input input-sm" id="g-delta" name="delta" type="number" min="-10000" max="10000" placeholder="+5 ou -2" style="width:110px" /></span>
+        <span data-bulk-for="categorie" hidden><label class="sr-only" for="g-cat">Catégorie de destination</label><select class="select select-sm" id="g-cat" name="categorieId" asp-items="ViewBag.CategoriesGroupe"><option value="">Catégorie…</option></select></span>
+        <button class="btn btn-primary btn-sm" type="submit"><i data-lucide="check"></i>Appliquer</button>
+        <button class="btn btn-text btn-sm" type="button" data-bulk-clear>Annuler</button>
+    </form>
+
+    <div class="table-wrap">
+        <table class="table table-produits">
+            <caption class="sr-only">@Model.Count produit(s)</caption>
+            <thead><tr>
+                <th class="center" style="width:44px"><label class="sr-only" for="tout">Tout sélectionner</label><input type="checkbox" id="tout" class="cb" data-bulk-all /></th>
+                <th>Produit</th><th>Référence</th><th>Catégorie</th><th class="num">Prix</th><th class="center">Stock</th><th>État</th><th class="right">Actions</th>
+            </tr></thead>
+            <tbody>
+                @if (Model.Count == 0) { <tr><td colspan="8" class="muted" style="text-align:center;padding:40px">Aucun produit pour ce filtre.</td></tr> }
+                @foreach (var p in Model)
+                {
+                    <tr class="@(p.Actif ? "" : "row-muted")">
+                        <td class="center"><label class="sr-only" for="cb-@p.Id">Sélectionner @p.Nom</label><input type="checkbox" class="cb" id="cb-@p.Id" name="ids" value="@p.Id" form="groupe-form" data-bulk-item /></td>
+                        <td><div class="cell-prod"><span class="thumb">@if (p.ImageUrl is not null) { <img src="@p.ImageUrl" alt="" width="96" height="72" loading="lazy" /> } else { <i data-lucide="@p.Categorie?.Icone"></i> }</span><div><strong class="small" style="display:block">@p.Nom</strong><span class="tiny subtle">@p.Marque</span></div></div></td>
+                        <td class="mono small nowrap">@p.Reference</td>
+                        <td class="small muted nowrap">@p.Categorie?.Nom</td>
+                        <td class="num nowrap">
+                            @if (p.EnPromo) { <strong style="display:block;color:var(--promo)">@p.PrixActuel.Mad()</strong><s class="tiny subtle">@p.Prix.Mad()</s> }
+                            else { @p.Prix.Mad() if (p.PrixPromo is not null) { <span class="tiny subtle" style="display:block" title="Promotion programmée ou terminée">promo inactive</span> } }
+                        </td>
+                        <td class="center">
+                            <div class="stock-ctl">
+                                <form asp-action="AjusterStock" asp-route-id="@p.Id" method="post" class="inline-form"><input type="hidden" name="delta" value="-1" /><button class="icon-btn" style="width:34px;height:34px" type="submit" aria-label="Retirer une unité de @p.Nom" disabled="@(p.Stock == 0)"><i data-lucide="minus" class="ico-sm"></i></button></form>
+                                <span class="badge @(p.Stock == 0 ? "badge-danger" : p.StockFaible ? "badge-warn" : "badge-ok") badge-mono" style="min-width:44px;justify-content:center" title="Seuil d'alerte : @p.SeuilAlerte">@p.Stock</span>
+                                <form asp-action="AjusterStock" asp-route-id="@p.Id" method="post" class="inline-form"><input type="hidden" name="delta" value="5" /><button class="icon-btn" style="width:34px;height:34px" type="submit" aria-label="Ajouter 5 unités à @p.Nom"><i data-lucide="plus" class="ico-sm"></i></button></form>
+                            </div>
+                        </td>
+                        <td>@if (p.Actif) { <span class="badge badge-ok">Actif</span> } else if (p.ImageUrl is null) { <span class="badge badge-warn" title="Ajoutez une photo pour pouvoir l'activer">Sans photo</span> } else { <span class="badge badge-neutral">Désactivé</span> }</td>
+                        <td>
+                            <div class="actions-ctl">
+                                <a class="btn btn-ghost btn-sm" asp-action="Edit" asp-route-id="@p.Id"><i data-lucide="pencil"></i>Modifier</a>
+                                @if (p.Actif)
+                                {
+                                    <form asp-action="Desactiver" asp-route-id="@p.Id" method="post" data-confirm="Désactiver « @p.Nom » ? Il disparaîtra du catalogue ; l'historique des commandes est conservé."><button class="btn btn-text btn-sm" type="submit" aria-label="Désactiver @p.Nom"><i data-lucide="eye-off"></i></button></form>
+                                }
+                                else
+                                {
+                                    <form asp-action="Reactiver" asp-route-id="@p.Id" method="post"><button class="btn btn-text btn-sm" type="submit" aria-label="Réactiver @p.Nom"><i data-lucide="eye"></i></button></form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="tiny subtle mt-2">Un produit n'est jamais supprimé physiquement : il est désactivé pour préserver l'historique des commandes. Cochez des produits pour agir sur plusieurs à la fois.</p>
+</div>

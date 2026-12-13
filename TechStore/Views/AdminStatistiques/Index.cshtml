@@ -1,0 +1,121 @@
+@model TechStore.Controllers.StatistiquesViewModel
+@using System.Text.Json
+@using Microsoft.AspNetCore.Html
+@using TechStore.Controllers
+@{
+    ViewData["Title"] = "Statistiques";
+    var serie = JsonSerializer.Serialize(Model.Serie.Select(p => new { l = p.Libelle, v = p.Montant, n = p.Commandes }));
+    var top = JsonSerializer.Serialize(Model.TopProduits.Select(p => new { l = p.Nom, v = p.Montant, n = p.Quantite }));
+    var cats = JsonSerializer.Serialize(Model.ParCategorie.Select(p => new { l = p.Nom, v = p.Montant, n = p.Quantite }));
+    var tauxAnnulation = Model.TotalCommandes == 0 ? 0 : (decimal)Model.Annulees / Model.TotalCommandes * 100;
+}
+@functions {
+    static IHtmlContent Evol(decimal actuel, decimal precedent)
+    {
+        var e = StatistiquesViewModel.Evolution(actuel, precedent);
+        if (e is null) return new HtmlString("<span class=\"evol\">Pas de période de comparaison</span>");
+        var cls = e > 0 ? "up" : e < 0 ? "down" : "";
+        var ico = e > 0 ? "trending-up" : e < 0 ? "trending-down" : "minus";
+        return new HtmlString($"<span class=\"evol {cls}\"><i data-lucide=\"{ico}\"></i>{(e > 0 ? "+" : "")}{e:0.#} % vs période précédente</span>");
+    }
+}
+<div class="container">
+    <header class="admin-head">
+        <div><span class="eyebrow">Administration</span><h1>Statistiques</h1></div>
+        <a class="btn btn-ghost" asp-action="Export" asp-route-periode="@Model.Periode"><i data-lucide="file-spreadsheet"></i>Exporter en Excel</a>
+    </header>
+    <partial name="_AdminTabs" />
+
+    <nav class="row mb-3" aria-label="Période">
+        @foreach (var (v, l) in new[] { ("7j", "7 jours"), ("30j", "30 jours"), ("90j", "90 jours"), ("12m", "12 mois") })
+        {
+            <a class="chip @(Model.Periode == v ? "active" : "")" aria-current="@(Model.Periode == v ? "true" : "false")" asp-action="Index" asp-route-periode="@v">@l</a>
+        }
+        <span class="tiny subtle" style="margin-left:auto">Ventes payées (paiement accepté, hors annulations) · @Model.LibellePeriode</span>
+    </nav>
+
+    <div class="grid grid-4">
+        <div class="card kpi"><div class="k-top"><span class="k-ico"><i data-lucide="wallet"></i></span></div><div class="k-val">@Model.ChiffreAffaires.Mad()</div><div class="k-lbl">Chiffre d'affaires</div>@Evol(Model.ChiffreAffaires, Model.ChiffreAffairesPrecedent)</div>
+        <div class="card kpi"><div class="k-top"><span class="k-ico info"><i data-lucide="receipt"></i></span></div><div class="k-val">@Model.Commandes</div><div class="k-lbl">Commandes payées</div>@Evol(Model.Commandes, Model.CommandesPrecedent)</div>
+        <div class="card kpi"><div class="k-top"><span class="k-ico"><i data-lucide="shopping-cart"></i></span></div><div class="k-val">@Model.PanierMoyen.Mad()</div><div class="k-lbl">Panier moyen</div>@Evol(Model.PanierMoyen, Model.PanierMoyenPrecedent)</div>
+        <div class="card kpi"><div class="k-top"><span class="k-ico warn"><i data-lucide="circle-x"></i></span></div><div class="k-val">@tauxAnnulation.ToString("0.#") %</div><div class="k-lbl">Taux d'annulation · @Model.Annulees / @Model.TotalCommandes</div><span class="evol">Remises accordées : @Model.Remises.Mad()</span></div>
+    </div>
+
+    <section class="card card-pad mt-3">
+        <h2 class="card-title"><i data-lucide="chart-line"></i>Chiffre d'affaires par @Model.Granularite</h2>
+        <div class="chart" id="chart-serie" style="height:300px" role="img" aria-label="Courbe du chiffre d'affaires par @Model.Granularite, @Model.LibellePeriode"></div>
+        <details class="mt-2"><summary class="small muted" style="cursor:pointer">Voir les données en tableau</summary>
+            <table class="table table-compact mt-1"><thead><tr><th>Période</th><th class="num">Commandes</th><th class="num">Montant</th></tr></thead>
+                <tbody>@foreach (var p in Model.Serie) { <tr><td>@p.Libelle</td><td class="num">@p.Commandes</td><td class="num">@p.Montant.Mad()</td></tr> }</tbody></table>
+        </details>
+    </section>
+
+    <div class="grid grid-2 mt-3">
+        <section class="card card-pad">
+            <h2 class="card-title"><i data-lucide="trophy"></i>Produits les plus vendus</h2>
+            @if (Model.TopProduits.Count == 0) { <p class="muted small">Aucune vente payée sur cette période.</p> }
+            else
+            {
+                <div class="chart" id="chart-top" style="height:@(Math.Max(160, Model.TopProduits.Count * 34 + 30))px" role="img" aria-label="Chiffre d'affaires des 10 produits les plus vendus"></div>
+                <details class="mt-2"><summary class="small muted" style="cursor:pointer">Voir les données en tableau</summary>
+                    <table class="table table-compact mt-1"><thead><tr><th>Produit</th><th class="num">Qté</th><th class="num">Montant</th></tr></thead>
+                        <tbody>@foreach (var p in Model.TopProduits) { <tr><td>@p.Nom</td><td class="num">@p.Quantite</td><td class="num">@p.Montant.Mad()</td></tr> }</tbody></table>
+                </details>
+            }
+        </section>
+        <section class="card card-pad">
+            <h2 class="card-title"><i data-lucide="layers"></i>Ventes par catégorie</h2>
+            @if (Model.ParCategorie.Count == 0) { <p class="muted small">Aucune vente payée sur cette période.</p> }
+            else
+            {
+                <div class="chart" id="chart-cats" style="height:@(Math.Max(160, Model.ParCategorie.Count * 34 + 30))px" role="img" aria-label="Chiffre d'affaires par catégorie"></div>
+                <details class="mt-2"><summary class="small muted" style="cursor:pointer">Voir les données en tableau</summary>
+                    <table class="table table-compact mt-1"><thead><tr><th>Catégorie</th><th class="num">Articles</th><th class="num">Montant</th></tr></thead>
+                        <tbody>@foreach (var p in Model.ParCategorie) { <tr><td>@p.Nom</td><td class="num">@p.Quantite</td><td class="num">@p.Montant.Mad()</td></tr> }</tbody></table>
+                </details>
+            }
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+<script src="~/lib/echarts/echarts.min.js"></script>
+<script nonce="@Context.Nonce()">
+(() => {
+    const css = getComputedStyle(document.documentElement);
+    const c = (v) => css.getPropertyValue(v).trim();
+    const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fmt = (v) => new Intl.NumberFormat('fr-MA', { maximumFractionDigits: 0 }).format(v) + ' MAD';
+    const court = (v) => v >= 1000 ? (v / 1000).toLocaleString('fr-FR') + ' k' : v;
+    const tip = { backgroundColor: '#11171F', borderColor: 'rgba(255,255,255,.16)', textStyle: { color: c('--text') } };
+    const base = { textStyle: { fontFamily: 'Inter, sans-serif', color: c('--muted') }, animationDuration: reduit ? 0 : 600 };
+    const grille = { lineStyle: { color: 'rgba(255,255,255,.06)' } };
+    const charts = [];
+    const make = (id, opt) => { const el = document.getElementById(id); if (!el) return; const ch = echarts.init(el, null, { renderer: 'svg' }); ch.setOption({ ...base, ...opt }); charts.push(ch); };
+
+    const serie = @Html.Raw(serie);
+    make('chart-serie', {
+        grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
+        tooltip: { ...tip, trigger: 'axis', formatter: (p) => `${p[0].name}<br><b>${fmt(p[0].value)}</b> · ${serie[p[0].dataIndex].n} commande(s)` },
+        xAxis: { type: 'category', data: serie.map(p => p.l), boundaryGap: false, axisLine: { lineStyle: { color: 'rgba(255,255,255,.12)' } }, axisLabel: { color: c('--subtle'), fontSize: 12 } },
+        yAxis: { type: 'value', min: 0, splitLine: grille, axisLabel: { color: c('--subtle'), fontSize: 12, formatter: court } },
+        series: [{ name: "Chiffre d'affaires", type: 'line', smooth: 0.3, smoothMonotone: 'x', symbol: 'circle', symbolSize: 8, data: serie.map(p => p.v),
+            lineStyle: { width: 2, color: c('--accent') }, itemStyle: { color: c('--accent'), borderColor: '#0B0F14', borderWidth: 2 },
+            areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(46,229,157,.28)' }, { offset: 1, color: 'rgba(46,229,157,0)' }]) } }]
+    });
+
+    const barres = (id, data) => make(id, {
+        grid: { left: 8, right: 56, top: 4, bottom: 4, containLabel: true },
+        tooltip: { ...tip, trigger: 'item', formatter: (p) => `${p.name}<br><b>${fmt(p.value)}</b> · ${data[p.dataIndex].n} article(s)` },
+        xAxis: { type: 'value', show: false },
+        yAxis: { type: 'category', data: data.map(p => p.l), inverse: true, axisLine: { show: false }, axisTick: { show: false },
+            axisLabel: { color: c('--muted'), width: 190, overflow: 'truncate' } },
+        series: [{ type: 'bar', data: data.map(p => p.v), barWidth: 14, itemStyle: { borderRadius: [0, 4, 4, 0], color: c('--accent') },
+            label: { show: true, position: 'right', color: c('--muted'), fontSize: 12, formatter: (p) => court(Math.round(p.value)) } }]
+    });
+    barres('chart-top', @Html.Raw(top));
+    barres('chart-cats', @Html.Raw(cats));
+    new ResizeObserver(() => charts.forEach((ch) => ch.resize())).observe(document.body);
+})();
+</script>
+}

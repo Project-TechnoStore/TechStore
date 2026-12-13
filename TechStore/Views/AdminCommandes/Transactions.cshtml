@@ -1,0 +1,32 @@
+@model List<TransactionPaiement>
+@{
+    ViewData["Title"] = "Transactions de paiement";
+    var type = ViewBag.Type as TypeTransaction?;
+    var stripeActif = ViewBag.StripeActif as bool? ?? false;
+}
+<div class="container">
+    <header class="admin-head"><div><span class="eyebrow">Administration</span><h1>Paiements</h1><p class="muted mb-0">Journal de chaque opération par carte : page Stripe ouverte, paiement, expiration, remboursement (300 dernières).</p></div></header>
+    <partial name="_AdminTabs" />
+
+    @if (!stripeActif)
+    {
+        <div class="alert alert-warn mb-3"><i data-lucide="triangle-alert"></i><span>Stripe n'est pas configuré : le paiement par carte est masqué aux clients. Voir le README (clés de test dans les user-secrets).</span></div>
+    }
+
+    <nav class="row mb-3" aria-label="Filtrer par opération">
+        <a class="chip @(type is null ? "active" : "")" aria-current="@(type is null ? "true" : "false")" asp-action="Transactions">Toutes</a>
+        @foreach (var t in Enum.GetValues<TypeTransaction>())
+        {
+            <a class="chip @(type == t ? "active" : "")" aria-current="@(type == t ? "true" : "false")" asp-action="Transactions" asp-route-type="@t">@t.Libelle()</a>
+        }
+    </nav>
+
+    @if (Model.Count == 0)
+    {
+        <div class="card card-pad"><p class="muted mb-0">Aucune transaction pour le moment.</p></div>
+    }
+    else
+    {
+        <partial name="_Transactions" model="Model" view-data='new ViewDataDictionary(ViewData) { ["AvecCommande"] = true }' />
+    }
+</div>

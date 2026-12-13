@@ -1,0 +1,124 @@
+@model ConfigurateurViewModel
+@{
+    ViewData["Title"] = "Configurateur PC";
+    var r = Model.Resultat;
+    var alim = Model.Choisis.GetValueOrDefault(TypeComposant.Alimentation);
+    var conso = r?.ConsommationTotale ?? 50 + Model.Choisis.Values.Where(p => p is not null).Sum(p => p!.ConsommationW ?? 0);
+    var reco = r?.PuissanceRecommandee ?? (int)(Math.Ceiling(conso * CompatibiliteService.MargeAlimentation / 50.0) * 50);
+    var ratio = alim?.PuissanceW is int w && w > 0 ? Math.Min(100, conso * 100 / w) : 0;
+    var nbChoisis = Model.Choisis.Values.Count(p => p is not null);
+    bool EnErreur(TypeComposant t)
+    {
+        if (r is null || Model.Choisis.GetValueOrDefault(t) is not { } choisi) return false;
+        var noms = t switch
+        {
+            TypeComposant.Processeur => new[] { "Socket CPU / carte mère", "Contrôleur mémoire du CPU" },
+            TypeComposant.CarteMere => new[] { "Socket CPU / carte mère", "Contrôleur mémoire du CPU", "Génération DDR", "Format carte mère / boîtier" },
+            TypeComposant.Memoire => new[] { "Génération DDR" },
+            TypeComposant.Boitier => new[] { "Format carte mère / boîtier" },
+            TypeComposant.Alimentation => new[] { "Puissance d'alimentation" },
+            _ => Array.Empty<string>()
+        };
+        return r.Controles.Any(c => c.Niveau == NiveauControle.Erreur && (noms.Contains(c.Nom) || (c.Nom == "Disponibilité" && c.Message.Contains(choisi.Nom))));
+    }
+}
+<div class="container">
+    <header class="page-head">
+        <span class="eyebrow">Montez votre PC</span>
+        <h1>Configurateur PC</h1>
+        <p class="lead mb-0">Sélectionnez vos composants : chaque changement relance la vérification de compatibilité. L'ajout groupé au panier n'est possible que si tous les contrôles passent.</p>
+    </header>
+
+    <form method="post" asp-controller="Configuration" asp-action="Index" class="builder" id="builder">
+        <section class="card" aria-label="Composants">
+            @foreach (var t in ConfigurateurViewModel.Emplacements)
+            {
+                var choisi = Model.Choisis.GetValueOrDefault(t);
+                var options = Model.Options.GetValueOrDefault(t) ?? Array.Empty<Produit>();
+                var essentiel = t is not (TypeComposant.CarteGraphique or TypeComposant.Stockage);
+                <div class="slot @(choisi is not null ? "filled" : "") @(EnErreur(t) ? "bad" : "")">
+                    <span class="s-ico"><i data-lucide="@t.Icone()"></i></span>
+                    <div>
+                        <div class="label-row">
+                            <label for="slot-@t">@t.Libelle()</label>
+                            <span class="opt">@(essentiel ? "requis" : "facultatif")@(choisi is not null ? $" · {choisi.PrixActuel.Mad()}" : "")</span>
+                        </div>
+                        <select class="select" id="slot-@t" name="Selection[@t]" data-autosubmit>
+                            <option value="">— Choisir —</option>
+                            @foreach (var p in options)
+                            {
+                                var details = t switch
+                                {
+                                    TypeComposant.Processeur or TypeComposant.CarteMere => $"{p.Socket}{(p.TypeMemoire is null ? "" : " · " + p.TypeMemoire)}{(p.FormatCarte is null ? "" : " · " + p.FormatCarte)}",
+                                    TypeComposant.Memoire => p.TypeMemoire,
+                                    TypeComposant.Alimentation => $"{p.PuissanceW} W",
+                                    TypeComposant.Boitier => p.FormatsSupportes,
+                                    TypeComposant.CarteGraphique => $"{p.ConsommationW} W",
+                                    _ => null
+                                };
+                                <option value="@p.Id" selected="@(choisi?.Id == p.Id)" disabled="@(p.Stock == 0)">@p.Marque @p.Nom @(details is null ? "" : $"({details})") — @p.PrixActuel.Mad()@(p.Stock == 0 ? " — rupture" : "")</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+            }
+            <noscript><div style="padding:16px 18px;border-top:1px solid var(--border)"><button class="btn btn-ghost" type="submit" name="action" value="verifier">Vérifier la compatibilité</button></div></noscript>
+        </section>
+
+        <aside class="card summary" aria-label="Résultat de la vérification">
+            <div class="row-between">
+                <h2 style="font-size:1.2rem;margin:0">Vérification</h2>
+                @if (r is null) { <span class="badge badge-neutral">@nbChoisis / 7</span> }
+                else if (r.EstValide) { <span class="badge badge-ok"><i data-lucide="check"></i>Compatible</span> }
+                else { <span class="badge badge-danger"><i data-lucide="x"></i>@r.Controles.Count(c => c.Niveau == NiveauControle.Erreur) à corriger</span> }
+            </div>
+
+            <div class="mt-2" aria-live="polite">
+                @if (r is null)
+                {
+                    <p class="small muted">Commencez par le processeur : la vérification s'affiche ici à chaque sélection.</p>
+                }
+                else
+                {
+                    <ul class="check-list">
+                        @foreach (var c in r.Controles.OrderBy(c => c.Niveau == NiveauControle.Erreur ? 0 : c.Niveau == NiveauControle.Avertissement ? 1 : 2))
+                        {
+                            var cls = c.Niveau switch { NiveauControle.Ok => "ok", NiveauControle.Avertissement => "warn", _ => "err" };
+                            var ico = c.Niveau switch { NiveauControle.Ok => "check", NiveauControle.Avertissement => "triangle-alert", _ => "x" };
+                            <li class="@cls"><span class="ci"><i data-lucide="@ico"></i></span><div><strong>@c.Nom <span class="sr-only">— @(cls == "ok" ? "valide" : cls == "warn" ? "à vérifier" : "erreur")</span></strong><span>@c.Message</span></div></li>
+                        }
+                    </ul>
+                }
+            </div>
+
+            <div class="mt-3">
+                <div class="row-between small"><span class="muted">Consommation estimée</span><strong>@conso W</strong></div>
+                <div class="meter @(alim?.PuissanceW is int pw && pw < reco ? "over" : "")" role="img" aria-label="Charge de l'alimentation : @ratio %"><span style="width:@(alim is null ? Math.Min(100, conso * 100 / Math.Max(reco, 1)) : ratio)%"></span></div>
+                <p class="tiny subtle mb-0">Alimentation recommandée : <strong style="color:var(--text)">@reco W</strong> (× @CompatibiliteService.MargeAlimentation de marge)@(alim?.PuissanceW is int a ? $" · choisie : {a} W" : "")</p>
+            </div>
+
+            <div class="summary-row summary-total mt-2"><span>Total</span><strong>@Model.Total.Mad()</strong></div>
+
+            <div class="field mt-2">
+                <label class="label" for="nom-config">Nom de la configuration <span class="opt">(facultatif)</span></label>
+                <input class="input" id="nom-config" name="Nom" value="@Model.Nom" maxlength="80" />
+            </div>
+            <button class="btn btn-primary btn-lg btn-block mt-2" type="submit" name="action" value="ajouter" disabled="@(r is null || !r.EstValide)">
+                <i data-lucide="shopping-bag"></i>Ajouter la configuration au panier
+            </button>
+            <p class="tiny subtle mt-2 mb-0">Les contrôles reposent sur les données du catalogue et ne couvrent pas toutes les compatibilités matérielles possibles. Prix et stock sont revérifiés à la commande.</p>
+        </aside>
+    </form>
+</div>
+
+@section Scripts {
+<script nonce="@Context.Nonce()">
+    // Conserver la position de défilement entre deux vérifications.
+    (() => {
+        const k = 'ts-builder-y';
+        const y = sessionStorage.getItem(k);
+        if (y) { scrollTo(0, Number(y)); sessionStorage.removeItem(k); }
+        document.getElementById('builder')?.addEventListener('submit', () => sessionStorage.setItem(k, String(scrollY)));
+    })();
+</script>
+}

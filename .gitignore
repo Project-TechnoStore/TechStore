@@ -1,0 +1,16 @@
+# Compilation .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.vscode/
+
+# Fichiers locaux
+.claude/
+Rapport/
+Branding/
+*.mdf
+*.ldf
+.env
+appsettings.*.local.json

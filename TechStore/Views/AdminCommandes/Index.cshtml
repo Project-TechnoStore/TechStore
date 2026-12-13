@@ -1,0 +1,62 @@
+@model List<Commande>
+@{
+    ViewData["Title"] = "Commandes";
+    StatutCommande? actif = ViewBag.Statut;
+    var compteurs = (Dictionary<StatutCommande, int>)ViewBag.Compteurs;
+}
+<div class="container">
+    <header class="admin-head"><div><span class="eyebrow">Administration</span><h1>Commandes</h1></div>
+        <a class="btn btn-ghost" asp-action="Export" asp-route-statut="@actif"><i data-lucide="file-spreadsheet"></i>Exporter en Excel</a></header>
+    <partial name="_AdminTabs" />
+
+    <form method="get" class="row mb-2">
+        @if (actif is not null) { <input type="hidden" name="statut" value="@actif" /> }
+        <label class="sr-only" for="cq">Rechercher une commande</label>
+        <input id="cq" class="input" name="q" value="@ViewBag.Q" placeholder="Numéro, client, e-mail, ville…" style="max-width:320px;min-height:42px;font-size:14px" />
+        <button class="btn btn-ghost btn-sm" type="submit" data-no-loading><i data-lucide="search"></i>Rechercher</button>
+    </form>
+    <div class="row mb-3">
+        <a class="chip @(actif is null ? "active" : "")" aria-current="@(actif is null ? "true" : "false")" asp-action="Index">Toutes <span class="mono">@compteurs.Values.Sum()</span></a>
+        @foreach (var s in Enum.GetValues<StatutCommande>())
+        {
+            <a class="chip @(actif == s ? "active" : "")" aria-current="@(actif == s ? "true" : "false")" asp-action="Index" asp-route-statut="@s">@s.Libelle() <span class="mono">@compteurs.GetValueOrDefault(s)</span></a>
+        }
+    </div>
+
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Commande</th><th>Client</th><th>Date</th><th class="num">Articles</th><th class="num">Total</th><th>Paiement</th><th>Statut</th><th>Changer le statut</th></tr></thead>
+            <tbody>
+                @if (Model.Count == 0) { <tr><td colspan="8" class="muted" style="text-align:center;padding:40px">Aucune commande pour ce filtre.</td></tr> }
+                @foreach (var c in Model)
+                {
+                    var suivants = CommandeService.StatutsSuivants(c.Statut).ToList();
+                    <tr>
+                        <td><a class="mono" style="color:var(--accent)" asp-controller="Commande" asp-action="Details" asp-route-id="@c.Id">@c.Numero</a></td>
+                        <td><span class="small" style="display:block">@c.Utilisateur?.NomComplet</span><span class="tiny subtle">@c.VilleLivraison</span></td>
+                        <td class="small">@c.Date.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td class="num">@c.Lignes.Sum(l => l.Quantite)</td>
+                        <td class="num"><strong>@c.Total.Mad()</strong></td>
+                        <td><span class="badge @(c.Paiement?.Statut == StatutPaiement.Accepte ? "badge-ok" : c.Paiement?.Statut == StatutPaiement.Rembourse ? "badge-info" : "badge-neutral")">@c.Paiement?.Statut.Libelle()</span></td>
+                        <td><span class="badge badge-@c.Statut.Ton()"><i data-lucide="@c.Statut.Icone()"></i>@c.Statut.Libelle()</span></td>
+                        <td>
+                            @if (suivants.Count == 0) { <span class="tiny subtle">Terminée</span> }
+                            else
+                            {
+                                <form asp-action="Statut" asp-route-id="@c.Id" method="post" class="inline-form">
+                                    <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                    <label class="sr-only" for="st-@c.Id">Nouveau statut pour @c.Numero</label>
+                                    <select class="select" id="st-@c.Id" name="nouveau">
+                                        @foreach (var s in suivants) { <option value="@s">@s.Libelle()</option> }
+                                    </select>
+                                    <button class="btn btn-ghost btn-sm" type="submit">Appliquer</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="tiny subtle mt-2">Transitions autorisées : Confirmée → En préparation → Expédiée → Livrée. Annulation possible avant expédition ; le stock est réintégré une seule fois.</p>
+</div>

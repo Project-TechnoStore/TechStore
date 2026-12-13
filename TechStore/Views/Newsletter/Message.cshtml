@@ -1,0 +1,28 @@
+@{
+    bool ok = ViewBag.Ok; string mode = ViewBag.Mode;
+    ViewData["Title"] = mode == "confirmer" ? "Inscription à la lettre" : "Désinscription";
+}
+<div class="container" style="max-width:640px;padding-top:56px;padding-bottom:56px">
+    <div class="card card-pad" style="text-align:center;padding:40px">
+        @if (mode == "confirmer" && ok)
+        {
+            <i data-lucide="mail-check" style="width:40px;height:40px;color:var(--accent)"></i>
+            <h1 class="h3 mt-2">Inscription confirmée</h1>
+            <p class="muted">Vous recevrez la lettre des nouveautés TechStore. Chaque lettre contient un lien pour vous désinscrire en un clic.</p>
+            <p class="tiny subtle"><a href="/Newsletter/Desinscription?jeton=@ViewBag.Jeton" style="text-decoration:underline">Me désinscrire maintenant</a></p>
+        }
+        else if (mode == "desinscription" && ok)
+        {
+            <i data-lucide="mail-x" style="width:40px;height:40px;color:var(--muted)"></i>
+            <h1 class="h3 mt-2">Vous êtes désinscrit</h1>
+            <p class="muted">Votre adresse a été supprimée de notre liste. Vous ne recevrez plus la lettre des nouveautés.</p>
+        }
+        else
+        {
+            <i data-lucide="link-2-off" style="width:40px;height:40px;color:var(--warn)"></i>
+            <h1 class="h3 mt-2">Lien invalide ou déjà utilisé</h1>
+            <p class="muted">@(mode == "confirmer" ? "Réinscrivez-vous depuis la cloche des notifications pour recevoir un nouveau lien." : "Cette adresse n'est plus inscrite.")</p>
+        }
+        <a class="btn btn-ghost mt-2" asp-controller="Home" asp-action="Index">Retour à la boutique</a>
+    </div>
+</div>

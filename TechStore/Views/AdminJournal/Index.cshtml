@@ -1,0 +1,43 @@
+@model List<JournalActivite>
+@{ ViewData["Title"] = "Journal d'activité"; int pg = ViewBag.Page, pages = ViewBag.Pages; var actions = (List<string>)ViewBag.Actions; string? action = ViewBag.Action; }
+<div class="container">
+    <header class="admin-head"><div><span class="eyebrow">Administration</span><h1>Journal d'activité</h1></div></header>
+    <partial name="_AdminTabs" />
+    <form method="get" class="row mb-3">
+        <label class="sr-only" for="jq">Rechercher</label>
+        <input id="jq" class="input" name="q" value="@ViewBag.Q" placeholder="Auteur, produit, commande…" style="max-width:280px;min-height:42px;font-size:14px" />
+        <label class="sr-only" for="ja">Type d'action</label>
+        <select id="ja" class="select" name="type" style="max-width:260px;min-height:42px;font-size:14px" data-autosubmit>
+            <option value="">Toutes les actions</option>
+            @foreach (var a in actions) { <option value="@a" selected="@(a == action)">@a</option> }
+        </select>
+        <button class="btn btn-ghost btn-sm" type="submit" data-no-loading><i data-lucide="search"></i>Filtrer</button>
+        <span class="tiny subtle" style="margin-left:auto">@ViewBag.Total entrée(s) · journal en ajout seul, jamais modifié</span>
+    </form>
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Date</th><th>Auteur</th><th>Action</th><th>Élément</th><th>Détail</th></tr></thead>
+            <tbody>
+                @if (Model.Count == 0) { <tr><td colspan="5" class="muted" style="text-align:center;padding:36px">Aucune activité enregistrée.</td></tr> }
+                @foreach (var j in Model)
+                {
+                    <tr>
+                        <td class="small nowrap mono">@j.Date.ToLocalTime().ToString("dd/MM/yy HH:mm:ss")</td>
+                        <td class="small nowrap">@j.Auteur</td>
+                        <td class="nowrap"><span class="badge badge-neutral">@j.Action</span></td>
+                        <td class="small">@j.Cible</td>
+                        <td class="small muted">@j.Detail</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (pages > 1)
+    {
+        <nav class="pager mt-3" aria-label="Pages du journal">
+            @if (pg > 1) { <a class="btn btn-ghost btn-sm" href="@Url.Action("Index", new { q = ViewBag.Q, type = action, page = pg - 1 })"><i data-lucide="chevron-left"></i>Plus récent</a> }
+            <span class="small muted">Page @(pg) / @pages</span>
+            @if (pg < pages) { <a class="btn btn-ghost btn-sm" href="@Url.Action("Index", new { q = ViewBag.Q, type = action, page = pg + 1 })">Plus ancien<i data-lucide="chevron-right"></i></a> }
+        </nav>
+    }
+</div>

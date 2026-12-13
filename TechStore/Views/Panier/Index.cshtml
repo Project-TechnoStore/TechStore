@@ -1,0 +1,112 @@
+@model Panier?
+@{
+    ViewData["Title"] = "Panier";
+    var vide = Model is null || Model.Lignes.Count == 0;
+    var sousTotal = Model?.Total ?? 0;
+    decimal remise = ViewBag.Remise ?? 0m;
+    string? refusPromo = ViewBag.RefusPromo;
+    var net = sousTotal - remise;
+    var frais = CommandeService.CalculerFrais(net);
+    var reste = CommandeService.SeuilLivraisonGratuite - net;
+    var progression = (int)Math.Min(100, net / CommandeService.SeuilLivraisonGratuite * 100);
+}
+<div class="container">
+    <header class="page-head">
+        <div class="steps" aria-label="Étapes de commande">
+            <span class="s now"><b>1</b>Panier</span><span class="sep"></span>
+            <span class="s"><b>2</b>Livraison &amp; paiement</span><span class="sep"></span>
+            <span class="s"><b>3</b>Confirmation</span>
+        </div>
+        <h1>Votre panier</h1>
+    </header>
+
+    @if (vide)
+    {
+        <div class="card empty">
+            <div class="e-ico"><i data-lucide="shopping-bag"></i></div>
+            <h2 style="font-size:1.4rem">Votre panier est vide.</h2>
+            <p>Parcourez le catalogue ou montez votre PC avec le configurateur.</p>
+            <div class="row mt-3" style="justify-content:center">
+                <a class="btn btn-primary" href="/catalogue">Explorer le catalogue</a>
+                <a class="btn btn-ghost" asp-controller="Configuration" asp-action="Index">Configurateur PC</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="cart-layout">
+            <section class="card" aria-label="Articles">
+                @foreach (var l in Model!.Lignes.OrderBy(l => l.Id))
+                {
+                    var p = l.Produit!;
+                    <div class="cart-line">
+                        <a class="thumb" asp-controller="Produit" asp-action="Details" asp-route-id="@p.Id" aria-hidden="true" tabindex="-1">@if (p.ImageUrl is not null) { <img src="@p.ImageUrl" alt="" width="96" height="72" loading="lazy" /> } else { <i data-lucide="@p.Categorie?.Icone"></i> }</a>
+                        <div>
+                            <span class="product-cat">@p.Categorie?.Nom · <span class="mono">@p.Reference</span></span>
+                            <h3><a asp-controller="Produit" asp-action="Details" asp-route-id="@p.Id">@p.Nom</a></h3>
+                            <span class="small muted">@if (p.EnPromo) { <s class="price-old">@p.Prix.Mad()</s> <span class="badge badge-promo">-@p.PourcentagePromo %</span> }@p.PrixActuel.Mad() / unité</span>
+                            @if (!p.Actif || p.Stock < l.Quantite)
+                            {
+                                <div class="alert alert-warn mt-1" style="padding:8px 12px;font-size:13.5px"><i data-lucide="triangle-alert"></i>Stock disponible : @p.Stock. Ajustez la quantité.</div>
+                            }
+                        </div>
+                        <div class="cl-actions">
+                            <form asp-action="Modifier" asp-route-id="@p.Id" method="post" class="qty qty-sm">
+                                <button type="button" data-qty="-1" aria-label="Diminuer la quantité de @p.Nom"><i data-lucide="minus"></i></button>
+                                <label class="sr-only" for="q-@p.Id">Quantité de @p.Nom</label>
+                                <input id="q-@p.Id" name="quantite" type="number" min="1" max="@Math.Max(1, p.Stock)" value="@l.Quantite" data-autosubmit inputmode="numeric" />
+                                <button type="button" data-qty="1" aria-label="Augmenter la quantité de @p.Nom"><i data-lucide="plus"></i></button>
+                            </form>
+                            <strong class="price" style="font-size:1.05rem;min-width:110px;text-align:right">@((p.PrixActuel * l.Quantite).Mad())</strong>
+                            <form asp-action="Retirer" asp-route-id="@p.Id" method="post">
+                                <button class="icon-btn" type="submit" aria-label="Retirer @p.Nom du panier"><i data-lucide="trash-2"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </section>
+
+            <aside class="card summary" aria-label="Récapitulatif">
+                <h2 style="font-size:1.2rem">Récapitulatif</h2>
+                <div class="summary-row"><span>Sous-total (@Model.NombreArticles article(s))</span><strong>@sousTotal.Mad()</strong></div>
+                @if (Model.CodePromo is not null && refusPromo is null)
+                {
+                    <div class="summary-row promo-row"><span><i data-lucide="ticket-percent"></i>Code <span class="mono">@Model.CodePromo</span></span><strong>-@remise.Mad()</strong></div>
+                }
+                <div class="summary-row"><span>Livraison</span><strong>@(frais == 0 ? "Offerte" : frais.Mad())</strong></div>
+                @if (frais > 0)
+                {
+                    <div class="progress-ship" role="progressbar" aria-valuenow="@progression" aria-valuemin="0" aria-valuemax="100" aria-label="Progression vers la livraison offerte"><span style="width:@progression%"></span></div>
+                    <p class="tiny subtle">Plus que @reste.Mad() pour la livraison offerte.</p>
+                }
+                <div class="summary-row summary-total"><span>Total TTC</span><strong>@((net + frais).Mad())</strong></div>
+                @if (Model.CodePromo is not null)
+                {
+                    @if (refusPromo is not null) { <p class="tiny mt-1 mb-0" style="color:var(--warn)">@refusPromo</p> }
+                    <form asp-action="RetirerCode" method="post" class="mt-1"><button class="btn btn-text btn-sm" type="submit"><i data-lucide="x"></i>Retirer le code @Model.CodePromo</button></form>
+                }
+                else
+                {
+                    <form asp-action="Code" method="post" class="promo-form mt-2">
+                        <label class="label" for="code-promo">Code promo</label>
+                        <div class="row" style="flex-wrap:nowrap;gap:8px">
+                            <input class="input mono" id="code-promo" name="code" maxlength="30" autocomplete="off" style="text-transform:uppercase" />
+                            <button class="btn btn-ghost" type="submit">Appliquer</button>
+                        </div>
+                    </form>
+                }
+                <a class="btn btn-primary btn-lg btn-block mt-2" asp-controller="Commande" asp-action="Checkout">
+                    @(SignInManager.IsSignedIn(User) ? "Passer la commande" : "Se connecter pour commander") <i data-lucide="arrow-right"></i>
+                </a>
+                @if (!SignInManager.IsSignedIn(User))
+                {
+                    <p class="tiny subtle mt-2 mb-0">Votre panier est conservé : il sera rattaché à votre compte après connexion.</p>
+                }
+                <div class="perks">
+                    <div><i data-lucide="shield-check"></i>Prix et stock revérifiés par le serveur à la validation</div>
+                    <div><i data-lucide="banknote"></i>Paiement à la livraison ou par carte bancaire</div>
+                </div>
+            </aside>
+        </div>
+    }
+</div>

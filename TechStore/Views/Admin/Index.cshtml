@@ -1,0 +1,126 @@
+@model DashboardViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Tableau de bord";
+    var jours = JsonSerializer.Serialize(Model.VentesParJour.Select(v => v.Jour));
+    var montants = JsonSerializer.Serialize(Model.VentesParJour.Select(v => v.Montant));
+    var statuts = JsonSerializer.Serialize(Model.ParStatut.Select(kv => new { name = kv.Key, value = kv.Value }));
+    var cats = JsonSerializer.Serialize(Model.VentesParCategorie.Select(v => v.Categorie));
+    var catVals = JsonSerializer.Serialize(Model.VentesParCategorie.Select(v => v.Montant));
+}
+<div class="container">
+    <header class="admin-head">
+        <div><span class="eyebrow">Administration</span><h1>Tableau de bord</h1></div>
+        <a class="btn btn-primary" asp-controller="AdminProduits" asp-action="Create"><i data-lucide="plus"></i>Nouveau produit</a>
+    </header>
+    <partial name="_AdminTabs" />
+
+    <div class="grid grid-4">
+        <div class="card kpi reveal"><div class="k-top"><span class="k-ico"><i data-lucide="wallet"></i></span><span class="badge badge-ok">Payé</span></div><div class="k-val">@Model.ChiffreAffairesPaye.Mad()</div><div class="k-lbl">Chiffre d'affaires encaissé</div></div>
+        <div class="card kpi reveal" data-delay="60"><div class="k-top"><span class="k-ico info"><i data-lucide="receipt"></i></span></div><div class="k-val">@Model.NombreCommandes</div><div class="k-lbl">Commandes · @Model.CommandesEnCours en cours</div></div>
+        <div class="card kpi reveal" data-delay="120"><div class="k-top"><span class="k-ico"><i data-lucide="shopping-cart"></i></span></div><div class="k-val">@Model.PanierMoyen.Mad()</div><div class="k-lbl">Panier moyen payé</div></div>
+        <a class="card kpi spot card-link reveal" data-delay="180" href="@Url.Action("Index", "AdminProduits", new { filtre = "rupture" })"><div class="k-top"><span class="k-ico danger"><i data-lucide="package-x"></i></span><i data-lucide="arrow-up-right" style="color:var(--subtle)"></i></div><div class="k-val">@Model.Ruptures.Count</div><div class="k-lbl">Produits en rupture · @Model.NombreProduitsActifs actifs</div></a>
+    </div>
+
+    <div class="grid mt-3 dash-row">
+        <section class="card card-pad">
+            <h2 class="card-title"><i data-lucide="trending-up"></i>Ventes payées — 14 derniers jours</h2>
+            <div class="chart" id="chart-ventes" role="img" aria-label="Courbe des ventes payées par jour sur 14 jours"></div>
+            <details class="mt-2"><summary class="small muted" style="cursor:pointer">Voir les données en tableau</summary>
+                <table class="table table-compact mt-1"><thead><tr><th>Jour</th><th class="num">Montant</th></tr></thead><tbody>@foreach (var v in Model.VentesParJour.Where(v => v.Montant > 0)) { <tr><td>@v.Jour</td><td class="num">@v.Montant.Mad()</td></tr> }</tbody></table>
+            </details>
+        </section>
+        <section class="card card-pad">
+            <h2 class="card-title"><i data-lucide="pie-chart"></i>Commandes par statut</h2>
+            <div class="chart" id="chart-statuts" role="img" aria-label="Répartition des commandes par statut"></div>
+            <ul class="small muted" style="list-style:none;padding:0;margin:0;display:grid;gap:4px">
+                @foreach (var kv in Model.ParStatut) { <li class="row-between"><span>@kv.Key</span><strong style="color:var(--text)">@kv.Value</strong></li> }
+            </ul>
+        </section>
+    </div>
+
+    <div class="grid grid-2 mt-3">
+        <section class="card card-pad">
+            <h2 class="card-title"><i data-lucide="layers"></i>Ventes payées par catégorie</h2>
+            <div class="chart" id="chart-cats" style="height:260px" role="img" aria-label="Montant des ventes par catégorie"></div>
+        </section>
+        <section class="card card-pad">
+            <div class="row-between"><h2 class="card-title"><i data-lucide="triangle-alert"></i>Stock à surveiller</h2><a class="btn btn-text btn-sm" asp-controller="AdminProduits" asp-action="Index">Gérer</a></div>
+            @if (!Model.Ruptures.Any() && !Model.StockFaible.Any()) { <p class="muted small">Aucun produit en rupture ou en stock faible.</p> }
+            <table class="table table-compact">
+                <tbody>
+                    @foreach (var p in Model.Ruptures.Concat(Model.StockFaible))
+                    {
+                        <tr>
+                            <td><div class="cell-prod" style="min-width:0"><span class="thumb">@if (p.ImageUrl is not null) { <img src="@p.ImageUrl" alt="" width="96" height="72" loading="lazy" /> } else { <i data-lucide="@p.Categorie?.Icone"></i> }</span><span class="small">@p.Nom</span></div></td>
+                            <td class="num">@if (p.Stock == 0) { <span class="badge badge-danger">Rupture</span> } else { <span class="badge badge-warn">@p.Stock restant(s)</span> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    </div>
+
+    <section class="mt-3">
+        <div class="row-between mb-2"><h2 style="font-size:1.3rem;margin:0">Dernières commandes</h2><a class="btn btn-ghost btn-sm" asp-controller="AdminCommandes" asp-action="Index">Toutes les commandes</a></div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Commande</th><th>Client</th><th>Date</th><th>Statut</th><th>Paiement</th><th class="num">Total</th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model.Dernieres)
+                    {
+                        <tr>
+                            <td><a class="mono" style="color:var(--accent)" asp-controller="Commande" asp-action="Details" asp-route-id="@c.Id">@c.Numero</a></td>
+                            <td>@c.Utilisateur?.NomComplet</td>
+                            <td>@c.Date.ToLocalTime().ToString("dd/MM HH:mm")</td>
+                            <td><span class="badge badge-@c.Statut.Ton()"><i data-lucide="@c.Statut.Icone()"></i>@c.Statut.Libelle()</span></td>
+                            <td><span class="badge @(c.Paiement?.Statut == StatutPaiement.Accepte ? "badge-ok" : "badge-neutral")">@c.Paiement?.Statut.Libelle()</span></td>
+                            <td class="num"><strong>@c.Total.Mad()</strong></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+<script src="~/lib/echarts/echarts.min.js"></script>
+<script nonce="@Context.Nonce()">
+(() => {
+    const css = getComputedStyle(document.documentElement);
+    const c = (v) => css.getPropertyValue(v).trim();
+    const base = {
+        textStyle: { fontFamily: 'Inter, sans-serif', color: c('--muted') },
+        tooltip: { backgroundColor: '#11171F', borderColor: 'rgba(255,255,255,.16)', textStyle: { color: c('--text') } },
+        animationDuration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700,
+    };
+    const fmt = (v) => new Intl.NumberFormat('fr-MA', { maximumFractionDigits: 0 }).format(v) + ' MAD';
+    const charts = [];
+    const make = (id, opt) => { const el = document.getElementById(id); if (!el) return; const ch = echarts.init(el, null, { renderer: 'svg' }); ch.setOption({ ...base, ...opt }); charts.push(ch); };
+
+    make('chart-ventes', {
+        grid: { left: 8, right: 12, top: 16, bottom: 8, containLabel: true },
+        tooltip: { ...base.tooltip, trigger: 'axis', valueFormatter: fmt },
+        xAxis: { type: 'category', data: @Html.Raw(jours), boundaryGap: false, axisLine: { lineStyle: { color: 'rgba(255,255,255,.12)' } }, axisLabel: { color: c('--subtle'), fontSize: 12 } },
+        yAxis: { type: 'value', min: 0, splitLine: { lineStyle: { color: 'rgba(255,255,255,.06)' } }, axisLabel: { color: c('--subtle'), fontSize: 12, formatter: (v) => v >= 1000 ? (v / 1000) + ' k' : v } },
+        series: [{ name: 'Ventes', type: 'line', smooth: 0.3, smoothMonotone: 'x', symbol: 'circle', symbolSize: 7, data: @Html.Raw(montants),
+            lineStyle: { width: 3, color: c('--accent') }, itemStyle: { color: c('--accent') },
+            areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(46,229,157,.35)' }, { offset: 1, color: 'rgba(46,229,157,0)' }]) } }]
+    });
+    make('chart-statuts', {
+        tooltip: { ...base.tooltip, trigger: 'item' },
+        color: ['#F5B544', '#60A5FA', '#A78BFA', '#2EE59D', '#F87171'],
+        series: [{ type: 'pie', radius: ['55%', '80%'], padAngle: 3, itemStyle: { borderRadius: 6 }, label: { show: false }, data: @Html.Raw(statuts) }]
+    });
+    make('chart-cats', {
+        grid: { left: 8, right: 16, top: 8, bottom: 8, containLabel: true },
+        tooltip: { ...base.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: fmt },
+        xAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(255,255,255,.06)' } }, axisLabel: { color: c('--subtle'), formatter: (v) => v >= 1000 ? (v / 1000) + ' k' : v } },
+        yAxis: { type: 'category', data: @Html.Raw(cats), inverse: true, axisLabel: { color: c('--muted') }, axisLine: { show: false }, axisTick: { show: false } },
+        series: [{ type: 'bar', data: @Html.Raw(catVals), barWidth: 14, itemStyle: { borderRadius: [0, 6, 6, 0], color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{ offset: 0, color: '#0A7D3B' }, { offset: 1, color: '#2EE59D' }]) } }]
+    });
+    new ResizeObserver(() => charts.forEach((ch) => ch.resize())).observe(document.body);
+})();
+</script>
+}

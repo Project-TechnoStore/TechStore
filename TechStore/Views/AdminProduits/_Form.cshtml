@@ -1,0 +1,46 @@
+@model ProduitFormViewModel
+<div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert"></div>
+<input type="hidden" asp-for="Id" />
+<div class="stack" style="--gap:20px">
+    <fieldset>
+        <legend>Informations générales</legend>
+        <div class="form-grid">
+            <div class="field full"><label class="label" asp-for="Nom"></label><input class="input" asp-for="Nom" /><span asp-validation-for="Nom"></span></div>
+            <div class="field"><label class="label" asp-for="Reference"></label><input class="input mono" asp-for="Reference" placeholder="CPU-AMD-7600" /><span asp-validation-for="Reference"></span></div>
+            <div class="field"><label class="label" asp-for="Marque"></label><input class="input" asp-for="Marque" /><span asp-validation-for="Marque"></span></div>
+            <div class="field"><label class="label" asp-for="CategorieId"></label><select class="select" asp-for="CategorieId" asp-items="Model.Categories"><option value="">— Choisir —</option></select><span asp-validation-for="CategorieId"></span></div>
+            <div class="field"><label class="label" asp-for="TypeComposant"></label><select class="select" asp-for="TypeComposant" asp-items="Html.GetEnumSelectList<TypeComposant>()"></select><span class="help">« Aucun » pour un produit hors configurateur.</span></div>
+            <div class="field full"><label class="label" asp-for="Description"></label><textarea class="textarea" asp-for="Description" rows="3"></textarea><span asp-validation-for="Description"></span></div>
+            <div class="field full"><label class="label" asp-for="Caracteristiques"></label><textarea class="textarea mono" asp-for="Caracteristiques" rows="3" placeholder="Socket: AM5; Cœurs: 8 / 16 threads; TDP: 120 W"></textarea><span class="help">Format « Clé: valeur » séparé par des points-virgules — utilisé pour la fiche et la comparaison.</span></div>
+        </div>
+    </fieldset>
+    <fieldset>
+        <legend>Prix, stock et visibilité</legend>
+        <div class="form-grid">
+            <div class="field"><label class="label" asp-for="Prix"></label><input class="input" asp-for="Prix" type="number" step="0.01" min="0.01" inputmode="decimal" /><span asp-validation-for="Prix"></span></div>
+            <div class="field"><label class="label" asp-for="Stock"></label><input class="input" asp-for="Stock" type="number" step="1" min="0" inputmode="numeric" /><span class="help">Toute modification est inscrite dans l'historique du stock.</span><span asp-validation-for="Stock"></span></div>
+            <div class="field"><label class="label" asp-for="SeuilAlerte"></label><input class="input" asp-for="SeuilAlerte" type="number" step="1" min="0" inputmode="numeric" /><span class="help">À ce niveau ou en dessous, le produit apparaît dans « Stock à réapprovisionner ».</span><span asp-validation-for="SeuilAlerte"></span></div>
+            <label class="check"><input type="checkbox" asp-for="Actif" />Visible dans le catalogue public</label>
+            <label class="check"><input type="checkbox" asp-for="EnVedette" />@Html.DisplayNameFor(m => m.EnVedette) sur l'accueil</label>
+        </div>
+    </fieldset>
+    <fieldset id="promo">
+        <legend>Promotion</legend>
+        <div class="form-grid">
+            <div class="field"><label class="label" asp-for="PrixPromo"></label><input class="input" asp-for="PrixPromo" type="number" step="0.01" min="0.01" inputmode="decimal" data-promo-prix /><span class="help" id="promo-calc" aria-live="polite">Vide : pas de promotion. Le prix normal est affiché barré à côté.</span><span asp-validation-for="PrixPromo"></span></div>
+            <div class="field"><label class="label" asp-for="PromoDebut"></label><input class="input" asp-for="PromoDebut" type="date" /><span class="help">Vide : dès l'enregistrement.</span></div>
+            <div class="field"><label class="label" asp-for="PromoFin"></label><input class="input" asp-for="PromoFin" type="date" /><span class="help">Vide : jusqu'à ce que vous la retiriez. Après cette date, le prix normal revient seul.</span><span asp-validation-for="PromoFin"></span></div>
+        </div>
+    </fieldset>
+    <fieldset>
+        <legend>Données de compatibilité (configurateur PC)</legend>
+        <div class="form-grid">
+            <div class="field"><label class="label" asp-for="Socket"></label><input class="input" asp-for="Socket" placeholder="AM5, LGA1700…" /></div>
+            <div class="field"><label class="label" asp-for="TypeMemoire"></label><input class="input" asp-for="TypeMemoire" placeholder="DDR4, DDR5" /></div>
+            <div class="field"><label class="label" asp-for="FormatCarte"></label><input class="input" asp-for="FormatCarte" placeholder="ATX, mATX, ITX" /></div>
+            <div class="field"><label class="label" asp-for="FormatsSupportes"></label><input class="input" asp-for="FormatsSupportes" placeholder="ATX,mATX,ITX" /></div>
+            <div class="field"><label class="label" asp-for="ConsommationW"></label><input class="input" asp-for="ConsommationW" type="number" min="0" /><span asp-validation-for="ConsommationW"></span></div>
+            <div class="field"><label class="label" asp-for="PuissanceW"></label><input class="input" asp-for="PuissanceW" type="number" min="0" /><span asp-validation-for="PuissanceW"></span></div>
+        </div>
+    </fieldset>
+</div>

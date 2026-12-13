@@ -1,0 +1,37 @@
+@model List<Produit>
+@{ ViewData["Title"] = "Stock"; var ventes = (Dictionary<int, int>)ViewBag.Ventes30j; }
+<div class="container">
+    <header class="admin-head">
+        <div><span class="eyebrow">Administration</span><h1>Stock à réapprovisionner</h1></div>
+        <a class="btn btn-ghost" asp-action="Mouvements"><i data-lucide="history"></i>Historique des mouvements</a>
+    </header>
+    <partial name="_AdminTabs" />
+    <p class="tiny subtle">Produits actifs dont le stock est inférieur ou égal à leur seuil d'alerte. Chaque réception est inscrite dans l'historique.</p>
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Produit</th><th class="center">Stock</th><th class="center">Seuil</th><th class="center">Vendus (30 j)</th><th>Réception</th></tr></thead>
+            <tbody>
+                @if (Model.Count == 0) { <tr><td colspan="5" class="muted" style="text-align:center;padding:40px"><i data-lucide="circle-check" style="color:var(--accent)"></i> Aucun produit sous son seuil d'alerte.</td></tr> }
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td><div class="cell-prod"><span class="thumb">@if (p.ImageUrl is not null) { <img src="@p.ImageUrl" alt="" width="96" height="72" loading="lazy" /> } else { <i data-lucide="@p.Categorie?.Icone"></i> }</span><div><a class="small" style="display:block;font-weight:600" asp-controller="AdminProduits" asp-action="Edit" asp-route-id="@p.Id">@p.Nom</a><span class="tiny subtle mono">@p.Reference</span></div></div></td>
+                        <td class="center"><span class="badge @(p.Stock == 0 ? "badge-danger" : "badge-warn") badge-mono">@(p.Stock == 0 ? "Rupture" : p.Stock.ToString())</span></td>
+                        <td class="center mono small">@p.SeuilAlerte</td>
+                        <td class="center mono small">@ventes.GetValueOrDefault(p.Id)</td>
+                        <td>
+                            <form asp-action="Recevoir" asp-route-id="@p.Id" method="post" class="recv-form">
+                                <label class="sr-only" for="q-@p.Id">Quantité reçue pour @p.Nom</label>
+                                <input class="input input-sm" id="q-@p.Id" name="quantite" type="number" min="0" max="10000" value="@Math.Max(5, p.SeuilAlerte * 2 - p.Stock)" inputmode="numeric" />
+                                <label class="sr-only" for="s-@p.Id">Seuil d'alerte de @p.Nom</label>
+                                <input class="input input-sm" id="s-@p.Id" name="seuil" type="number" min="0" max="10000" value="@p.SeuilAlerte" inputmode="numeric" title="Seuil d'alerte" />
+                                <button class="btn btn-ghost btn-sm" type="submit"><i data-lucide="package-check"></i>Recevoir</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="tiny subtle mt-2">Colonnes de saisie : quantité reçue, puis seuil d'alerte.</p>
+</div>

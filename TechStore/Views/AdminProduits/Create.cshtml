@@ -1,0 +1,28 @@
+@model ProduitFormViewModel
+@{ ViewData["Title"] = "Nouveau produit"; }
+<div class="container" style="max-width:920px">
+    <header class="admin-head"><div><nav class="breadcrumb"><a asp-action="Index">Produits</a><i data-lucide="chevron-right"></i><span aria-current="page">Nouveau</span></nav><h1>Nouveau produit</h1></div></header>
+    <form asp-action="Create" method="post" enctype="multipart/form-data" novalidate>
+        <fieldset class="mb-3">
+            <legend>Photo du produit <span class="req" aria-hidden="true">*</span></legend>
+            <div class="photo-admin">
+                <label class="photo-drop" for="photo" id="photo-zone">
+                    <img id="photo-apercu" alt="Aperçu de la photo choisie" width="960" height="720" hidden />
+                    <span class="photo-vide" id="photo-vide"><i data-lucide="image-plus"></i><strong>Choisir une photo</strong><small>ou la glisser ici</small></span>
+                </label>
+                <div class="field">
+                    <label class="label" for="photo">Photo (obligatoire)</label>
+                    <input class="input" id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required
+                           data-val="true" data-val-required="Ajoutez la photo du produit avant de remplir le reste."
+                           data-apercu-photo="photo-apercu" aria-describedby="photo-aide" />
+                    @Html.ValidationMessage("photo", new { @class = "field-validation-error" })
+                    <span class="help" id="photo-aide">À remplir en premier. JPEG, PNG ou WebP, 3 Mo maximum ; le format est vérifié d'après le contenu du fichier.</span>
+                    <span class="help" id="photo-info" aria-live="polite"></span>
+                </div>
+            </div>
+        </fieldset>
+        <partial name="_Form" model="Model" />
+        <div class="row mt-3" style="justify-content:flex-end"><a class="btn btn-text" asp-action="Index">Annuler</a><button class="btn btn-primary" type="submit"><i data-lucide="check"></i>Créer le produit</button></div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

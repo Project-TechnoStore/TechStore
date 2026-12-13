@@ -1,0 +1,95 @@
+@model CheckoutViewModel
+@{ ViewData["Title"] = "Livraison et paiement"; }
+<div class="container">
+    <header class="page-head">
+        <div class="steps" aria-label="Étapes de commande">
+            <span class="s done"><b><i data-lucide="check" class="ico-sm"></i></b><a asp-controller="Panier" asp-action="Index">Panier</a></span><span class="sep"></span>
+            <span class="s now"><b>2</b>Livraison &amp; paiement</span><span class="sep"></span>
+            <span class="s"><b>3</b>Confirmation</span>
+        </div>
+        <h1>Livraison et paiement</h1>
+    </header>
+
+    <form asp-action="Confirmer" method="post" class="cart-layout" novalidate>
+        <div class="stack" style="--gap:20px">
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert"></div>
+            <section class="card card-pad">
+                <h2 class="card-title"><i data-lucide="map-pin"></i>Adresse de livraison</h2>
+                <div class="form-grid">
+                    <div class="field full">
+                        <label class="label" asp-for="NomComplet"></label>
+                        <input class="input" asp-for="NomComplet" autocomplete="name" />
+                        <span asp-validation-for="NomComplet"></span>
+                    </div>
+                    <div class="field full">
+                        <label class="label" asp-for="Adresse"></label>
+                        <input class="input" asp-for="Adresse" autocomplete="street-address" placeholder="N°, rue, quartier" />
+                        <span asp-validation-for="Adresse"></span>
+                    </div>
+                    <div class="field">
+                        <label class="label" asp-for="Ville"></label>
+                        <input class="input" asp-for="Ville" autocomplete="address-level2" />
+                        <span asp-validation-for="Ville"></span>
+                    </div>
+                    <div class="field">
+                        <label class="label" asp-for="Telephone"></label>
+                        <input class="input" asp-for="Telephone" type="tel" autocomplete="tel" placeholder="06XXXXXXXX" aria-describedby="tel-help" />
+                        <span class="help" id="tel-help">Utilisé uniquement par le livreur.</span>
+                        <span asp-validation-for="Telephone"></span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card card-pad">
+                <h2 class="card-title"><i data-lucide="wallet"></i>Mode de paiement</h2>
+                <fieldset style="border:0;padding:0">
+                    <legend class="sr-only">Mode de paiement</legend>
+                    <div class="grid grid-2">
+                        <label class="radio-card">
+                            <input type="radio" asp-for="ModePaiement" value="@ModePaiement.ALaLivraison" />
+                            <span class="ring"></span>
+                            <span><strong>Paiement à la livraison</strong><span class="d">Espèces ou TPE à la réception. Statut « En attente » jusqu'à la livraison.</span></span>
+                        </label>
+                        @if (ViewBag.CarteDisponible as bool? ?? false)
+                        {
+                            <label class="radio-card">
+                                <input type="radio" asp-for="ModePaiement" value="@ModePaiement.Carte" id="mode-carte" />
+                                <span class="ring"></span>
+                                <span><strong>Carte bancaire</strong><span class="d">@(ViewBag.ModeDemo as bool? ?? false ? "Banque de démonstration : paiement avec une carte de test (3-D Secure simulé). Aucune vraie carte, aucun débit." : "Paiement sur la page sécurisée de Stripe (3-D Secure). Votre numéro de carte n'est jamais saisi ni stocké sur TechStore.")</span></span>
+                            </label>
+                        }
+                        else
+                        {
+                            <div class="radio-card" aria-disabled="true" style="opacity:.55;cursor:not-allowed">
+                                <span class="ring"></span>
+                                <span><strong>Carte bancaire</strong><span class="d">Momentanément indisponible.</span></span>
+                            </div>
+                        }
+                    </div>
+                </fieldset>
+            </section>
+        </div>
+
+        <aside class="card summary" aria-label="Récapitulatif">
+            <h2 style="font-size:1.2rem">Votre commande</h2>
+            @foreach (var l in Model.Panier?.Lignes ?? new List<LignePanier>())
+            {
+                <div class="summary-row"><span>@l.Quantite × @l.Produit?.Nom</span><strong>@(((l.Produit?.PrixActuel ?? 0) * l.Quantite).Mad())</strong></div>
+            }
+            <div class="summary-row" style="border-top:1px solid var(--border);margin-top:8px;padding-top:14px"><span>Sous-total</span><strong>@Model.SousTotal.Mad()</strong></div>
+            @if (Model.Remise > 0)
+            {
+                <div class="summary-row promo-row"><span><i data-lucide="ticket-percent"></i>Code <span class="mono">@Model.Panier?.CodePromo</span></span><strong>-@Model.Remise.Mad()</strong></div>
+            }
+            else if (Model.RefusPromo is not null)
+            {
+                <p class="tiny mb-1" style="color:var(--warn)">@Model.RefusPromo</p>
+            }
+            <div class="summary-row"><span>Livraison</span><strong>@(Model.Frais == 0 ? "Offerte" : Model.Frais.Mad())</strong></div>
+            <div class="summary-row summary-total"><span>Total TTC</span><strong>@((Model.SousTotal - Model.Remise + Model.Frais).Mad())</strong></div>
+            <button class="btn btn-primary btn-lg btn-block mt-2" type="submit"><i data-lucide="lock-keyhole"></i>Confirmer la commande</button>
+            <p class="tiny subtle mt-2 mb-0">En confirmant, vous acceptez les <a asp-controller="Home" asp-action="Cgv" style="text-decoration:underline">CGV</a>. Le total est recalculé par le serveur ; le stock est réservé dans une transaction.</p>
+        </aside>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

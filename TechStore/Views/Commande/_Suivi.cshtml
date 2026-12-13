@@ -1,0 +1,21 @@
+@model Commande
+@{
+    var etapes = new[] { StatutCommande.Confirmee, StatutCommande.EnPreparation, StatutCommande.Expediee, StatutCommande.Livree };
+    // Une commande en attente de paiement n'a encore franchi aucune étape.
+    var rang = Model.Statut == StatutCommande.AttentePaiement ? -1 : Array.IndexOf(etapes, Model.Statut);
+}
+@if (Model.Statut == StatutCommande.Annulee)
+{
+    <div class="alert alert-danger"><i data-lucide="circle-x"></i><span>Commande annulée@(Model.StockReintegre ? " — le stock a été réintégré." : ".")</span></div>
+}
+else
+{
+    <ol class="track" aria-label="Suivi de la commande" style="list-style:none;padding:0">
+        @for (var i = 0; i < etapes.Length; i++)
+        {
+            <li class="st @(i <= rang ? "done" : "")" aria-current="@(i == rang ? "step" : null)">
+                <span class="b"><i data-lucide="@etapes[i].Icone()"></i></span>@etapes[i].Libelle()
+            </li>
+        }
+    </ol>
+}

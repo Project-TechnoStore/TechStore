@@ -1,0 +1,105 @@
+@model TechStore.Controllers.NotificationsPageViewModel
+@{
+    ViewData["Title"] = "Notifications";
+    var filtres = Model.EstAdmin
+        ? new (CategorieNotification? Cat, string Lib)[] { (null, "Toutes"), (CategorieNotification.Vente, "Ventes"), (CategorieNotification.Stock, "Stock"), (CategorieNotification.Client, "Clients"), (CategorieNotification.Securite, "Sécurité") }
+        : new (CategorieNotification? Cat, string Lib)[] { (null, "Toutes"), (CategorieNotification.Commande, "Mes commandes"), (CategorieNotification.Promotion, "Promotions"), (CategorieNotification.Alerte, "Produits suivis") };
+    var u = Model.Utilisateur;
+}
+<div class="container">
+    <header class="page-head row-between">
+        <div><span class="eyebrow">@(Model.EstAdmin ? "Administration" : "Espace client")</span><h1>Notifications</h1></div>
+        @if (Model.NonLues > 0)
+        {
+            <form asp-action="ToutLire" method="post"><button class="btn btn-ghost" type="submit"><i data-lucide="check-check"></i>Tout marquer comme lu (@Model.NonLues)</button></form>
+        }
+    </header>
+
+    <div class="notif-page">
+        <section aria-label="Liste des notifications">
+            <div class="row mb-2">
+                @foreach (var f in filtres)
+                {
+                    <a class="chip @(Model.Categorie == f.Cat ? "active" : "")" aria-current="@(Model.Categorie == f.Cat ? "true" : "false")" href="@Url.Action("Index", new { categorie = f.Cat })">@f.Lib</a>
+                }
+            </div>
+            @if (Model.Notifications.Count == 0)
+            {
+                <div class="card card-pad muted" style="text-align:center;padding:48px"><i data-lucide="bell-off" style="width:32px;height:32px"></i><p class="mt-2 mb-0">Aucune notification@(Model.Categorie is null ? "" : " dans cette catégorie").</p></div>
+            }
+            <ul class="notif-liste notif-liste-page">
+                @foreach (var n in Model.Notifications)
+                {
+                    <li class="ni @(n.Lue ? "" : "non-lue")" data-cat="@n.Categorie">
+                        <a class="ni-lien" asp-action="Ouvrir" asp-route-id="@n.Id">
+                            <span class="ni-ico"><i data-lucide="@n.Icone"></i></span>
+                            <span class="ni-corps">
+                                <strong>@n.Titre</strong>
+                                <span>@n.Message</span>
+                                <time class="tiny subtle" datetime="@n.Date.ToString("O")">@n.Date.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time>
+                            </span>
+                            @if (!n.Lue) { <span class="ni-point" aria-label="Non lue"></span> }
+                        </a>
+                        <form asp-action="Supprimer" asp-route-id="@n.Id" method="post"><button class="icon-btn icon-btn-sm" type="submit" aria-label="Supprimer la notification « @n.Titre »"><i data-lucide="x"></i></button></form>
+                    </li>
+                }
+            </ul>
+            @if (Model.Pages > 1)
+            {
+                <nav class="pager mt-3" aria-label="Pages">
+                    @if (Model.Page > 1) { <a class="btn btn-ghost btn-sm" href="@Url.Action("Index", new { categorie = Model.Categorie, page = Model.Page - 1 })"><i data-lucide="chevron-left"></i>Plus récentes</a> }
+                    <span class="small muted">Page @Model.Page / @Model.Pages</span>
+                    @if (Model.Page < Model.Pages) { <a class="btn btn-ghost btn-sm" href="@Url.Action("Index", new { categorie = Model.Categorie, page = Model.Page + 1 })">Plus anciennes<i data-lucide="chevron-right"></i></a> }
+                </nav>
+            }
+            <p class="tiny subtle mt-2">Les notifications lues sont effacées automatiquement après 90 jours.</p>
+        </section>
+
+        <aside class="stack" style="--gap:16px">
+            @if (Model.EstAdmin)
+            {
+                <div class="card card-pad">
+                    <h2 class="card-title"><i data-lucide="shield-check"></i>Ce que vous recevez</h2>
+                    <ul class="small muted notif-regles">
+                        <li><strong>Ventes</strong> : nouvelle commande (à la livraison) ou payée par carte, paiement refusé, annulation par le client ou faute de paiement.</li>
+                        <li><strong>Stock</strong> : une alerte quand un produit actif passe sous son seuil, puis en rupture. Elle se réarme après réapprovisionnement.</li>
+                        <li><strong>Clients</strong> : chaque nouvelle inscription.</li>
+                        <li><strong>Sécurité</strong> : création d'un administrateur, suspension ou réactivation d'un compte.</li>
+                        <li>Les actions que vous faites vous-même ne vous sont pas notifiées.</li>
+                    </ul>
+                </div>
+            }
+            else
+            {
+                <form class="card card-pad" id="preferences" asp-action="Preferences" method="post">
+                    <h2 class="card-title"><i data-lucide="settings-2"></i>Préférences</h2>
+                    <label class="pref-ligne pref-fixe"><input type="checkbox" class="cb" checked disabled /><span><strong>Avancement de mes commandes</strong><span class="tiny subtle">Confirmation, paiement, préparation, expédition et suivi, livraison, remboursement. Toujours envoyé.</span></span></label>
+                    <label class="pref-ligne"><input type="checkbox" class="cb" name="promotions" value="true" checked="@u.NotifPromotions" /><span><strong>Promotions</strong><span class="tiny subtle">Nouveaux codes promo valables pour tous.</span></span></label>
+                    <label class="pref-ligne"><input type="checkbox" class="cb" name="alertes" value="true" checked="@u.NotifAlertes" /><span><strong>Produits suivis</strong><span class="tiny subtle">Retour en stock et baisse de prix des produits que vous suivez.</span></span></label>
+                    <label class="pref-ligne"><input type="checkbox" class="cb" name="nouveautes" value="true" checked="@u.NotifNouveautes" /><span><strong>Nouveautés</strong><span class="tiny subtle">Produits mis en ligne depuis votre dernière visite, dans la cloche.</span></span></label>
+                    <button class="btn btn-primary btn-sm mt-2" type="submit">Enregistrer</button>
+                </form>
+                <div class="card card-pad" id="suivis">
+                    <h2 class="card-title"><i data-lucide="bell-ring"></i>Produits suivis</h2>
+                    @if (Model.Alertes.Count == 0)
+                    {
+                        <p class="small muted mb-0">Sur une fiche produit, choisissez « Suivre le prix » ou, s'il est en rupture, « Me prévenir du retour en stock ».</p>
+                    }
+                    <ul class="suivis-liste">
+                        @foreach (var a in Model.Alertes)
+                        {
+                            <li class="@(a.DateDeclenchement is null ? "" : "row-muted")">
+                                <a href="/catalogue/@a.ProduitId" class="small"><strong>@a.Produit?.Nom</strong></a>
+                                <span class="tiny subtle">
+                                    @(a.Type == TypeAlerte.RetourStock ? "Retour en stock" : $"Prix sous {a.PrixReference?.Mad()}")
+                                    @(a.DateDeclenchement is { } dd ? $" · prévenu le {dd.ToLocalTime():dd/MM}" : " · en attente")
+                                </span>
+                                <form asp-action="RetirerAlerte" asp-route-id="@a.Id" method="post"><button class="icon-btn icon-btn-sm" type="submit" aria-label="Ne plus suivre @a.Produit?.Nom"><i data-lucide="x"></i></button></form>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </aside>
+    </div>
+</div>

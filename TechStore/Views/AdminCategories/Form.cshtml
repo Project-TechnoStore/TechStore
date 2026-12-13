@@ -1,0 +1,43 @@
+@model TechStore.Controllers.CategorieFormViewModel
+@{ var nouveau = Model.Id == 0; ViewData["Title"] = nouveau ? "Nouvelle catégorie" : Model.Nom; }
+<div class="container" style="max-width:860px">
+    <header class="admin-head"><div><nav class="breadcrumb"><a asp-action="Index">Catégories</a><i data-lucide="chevron-right"></i><span aria-current="page">@(nouveau ? "Nouvelle" : Model.Nom)</span></nav><h1>@(nouveau ? "Nouvelle catégorie" : "Modifier la catégorie")</h1></div></header>
+    <form asp-action="@(nouveau ? "Create" : "Edit")" asp-route-id="@(nouveau ? null : Model.Id)" method="post" enctype="multipart/form-data" novalidate>
+        <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert"></div>
+        <fieldset>
+            <legend>Informations</legend>
+            <div class="form-grid">
+                <div class="field"><label class="label" asp-for="Nom"></label><input class="input" asp-for="Nom" /><span asp-validation-for="Nom"></span></div>
+                <div class="field"><label class="label" asp-for="Slug"></label><input class="input mono" asp-for="Slug" placeholder="généré depuis le nom" /><span class="help">Utilisée dans l'adresse /catalogue?categorie=…@(nouveau || Model.NombreProduits == 0 ? "" : " La changer casse les liens déjà partagés.")</span><span asp-validation-for="Slug"></span></div>
+            </div>
+        </fieldset>
+        <fieldset class="mt-3">
+            <legend>Icône</legend>
+            <div class="icon-picker" role="radiogroup" aria-label="Icône de la catégorie">
+                @foreach (var ic in TechStore.Controllers.CategorieFormViewModel.Icones)
+                {
+                    <label class="ip-opt" title="@ic"><input type="radio" name="Icone" value="@ic" checked="@(Model.Icone == ic)" /><i data-lucide="@ic"></i><span class="sr-only">@ic</span></label>
+                }
+            </div>
+            <span asp-validation-for="Icone"></span>
+        </fieldset>
+        <fieldset class="mt-3">
+            <legend>Photo de la tuile d'accueil</legend>
+            <div class="photo-admin">
+                <label class="photo-drop" id="photo-zone" for="photo">
+                    <img id="photo-apercu" alt="Aperçu de la photo choisie" src="@Model.ImageUrl" @(Model.ImageUrl is null ? "hidden" : "") />
+                    <span class="photo-vide" id="photo-vide" @(Model.ImageUrl is null ? "" : "hidden")><i data-lucide="image-plus"></i><span>Facultatif : sans photo, celle du produit phare est utilisée.</span></span>
+                </label>
+                <div class="stack" style="--gap:10px">
+                    <label class="label" for="photo">Choisir une photo</label>
+                    <input class="input" id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" data-apercu-photo="photo-apercu" />
+                    @Html.ValidationMessage("photo")
+                    <span class="help">JPEG, PNG ou WebP, 3 Mo maximum. Format paysage conseillé.</span>
+                    <span class="help" id="photo-info" aria-live="polite"></span>
+                    @if (Model.ImageUrl is not null) { <label class="check"><input type="checkbox" name="retirerPhoto" value="true" />Revenir à la photo automatique</label> }
+                </div>
+            </div>
+        </fieldset>
+        <div class="row mt-3" style="justify-content:flex-end"><a class="btn btn-text" asp-action="Index">Annuler</a><button class="btn btn-primary" type="submit"><i data-lucide="check"></i>Enregistrer</button></div>
+    </form>
+</div>

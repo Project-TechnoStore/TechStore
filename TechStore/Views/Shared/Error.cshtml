@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = "Erreur";
+    string? requestId = ViewBag.RequestId;
+}
+<div class="container">
+    <div class="card empty" style="margin-top:60px">
+        <div class="e-ico" style="color:var(--danger)"><i data-lucide="server-crash"></i></div>
+        <h1 style="font-size:2rem">Une erreur est survenue.</h1>
+        <p>La demande n'a pas pu aboutir. Aucune donnée n'a été modifiée si l'opération était en cours (transaction annulée).</p>
+        @if (!string.IsNullOrEmpty(requestId)) { <p class="tiny subtle">Identifiant de requête : <span class="mono">@requestId</span></p> }
+        <div class="row mt-2" style="justify-content:center">
+            <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Retour à l'accueil</a>
+            <a class="btn btn-ghost" href="/catalogue">Catalogue</a>
+        </div>
+    </div>
+</div>

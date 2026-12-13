@@ -1,0 +1,10 @@
+@model string
+@* Symbole TechStore (monogramme circuit). Le modèle sert de suffixe unique pour l'identifiant du dégradé. *@
+<svg class="logo-sym" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <defs><linearGradient id="tsg-@Model" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0" class="ls-a" /><stop offset="1" class="ls-b" /></linearGradient></defs>
+    <g fill="none" stroke="url(#tsg-@Model)" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12.5 9.5H35.5M24 9.5V25.5L31 32.5V34.8" stroke-width="5" />
+        <circle cx="8" cy="9.5" r="3.3" stroke-width="3.4" /><circle cx="40" cy="9.5" r="3.3" stroke-width="3.4" />
+    </g>
+    <path d="M26.7 39a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0-8.6 0ZM29.4 39a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0Z" fill="url(#tsg-@Model)" fill-rule="evenodd" />
+</svg>

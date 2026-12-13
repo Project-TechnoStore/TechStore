@@ -1,0 +1,64 @@
+@model List<CodePromo>
+@{ ViewData["Title"] = "Promotions"; var promos = (List<Produit>)ViewBag.Promos; var maintenant = DateTime.UtcNow; }
+<div class="container">
+    <header class="admin-head">
+        <div><span class="eyebrow">Administration</span><h1>Promotions</h1></div>
+        <a class="btn btn-primary" asp-action="Create"><i data-lucide="plus"></i>Nouveau code promo</a>
+    </header>
+    <partial name="_AdminTabs" />
+
+    <section aria-labelledby="codes-titre">
+        <div class="row-between mb-2"><h2 id="codes-titre" class="h3 mb-0">Codes promo</h2><span class="tiny subtle">Le client saisit le code dans son panier. Il se cumule avec les prix promotionnels.</span></div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Code</th><th>Remise</th><th class="num">Minimum</th><th>Validité</th><th class="center">Utilisations</th><th>État</th><th class="right">Actions</th></tr></thead>
+                <tbody>
+                    @if (Model.Count == 0) { <tr><td colspan="7" class="muted" style="text-align:center;padding:36px">Aucun code promo pour le moment.</td></tr> }
+                    @foreach (var c in Model)
+                    {
+                        var refus = c.Refus(decimal.MaxValue, maintenant);
+                        <tr class="@(c.Actif ? "" : "row-muted")">
+                            <td><span class="mono code-tag">@c.Code</span></td>
+                            <td><strong>@c.Libelle</strong></td>
+                            <td class="num nowrap">@(c.MontantMinimum > 0 ? c.MontantMinimum.Mad() : "—")</td>
+                            <td class="small nowrap">@(c.DateDebut is { } d ? "du " + d.ToLocalTime().ToString("dd/MM/yy") + " " : "")@(c.DateFin is { } f ? "au " + f.ToLocalTime().AddSeconds(-1).ToString("dd/MM/yy") : c.DateDebut is null ? "Sans limite" : "")</td>
+                            <td class="center mono small">@c.Utilisations@(c.UtilisationsMax is { } m ? $" / {m}" : "")</td>
+                            <td>@if (refus is null) { <span class="badge badge-ok">Valable</span> } else if (!c.Actif) { <span class="badge badge-neutral">Désactivé</span> } else { <span class="badge badge-warn" title="@refus">Inutilisable</span> }</td>
+                            <td><div class="actions-ctl">
+                                <a class="btn btn-ghost btn-sm" asp-action="Edit" asp-route-id="@c.Id"><i data-lucide="pencil"></i>Modifier</a>
+                                <form asp-action="Basculer" asp-route-id="@c.Id" method="post"><button class="btn btn-text btn-sm" type="submit" aria-label="@(c.Actif ? "Désactiver" : "Activer") le code @c.Code"><i data-lucide="@(c.Actif ? "pause" : "play")"></i></button></form>
+                            </div></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="mt-4" aria-labelledby="prix-titre">
+        <div class="row-between mb-2"><h2 id="prix-titre" class="h3 mb-0">Prix promotionnels</h2><a class="btn btn-ghost btn-sm" asp-controller="AdminProduits" asp-action="Index"><i data-lucide="tag"></i>Ajouter depuis les produits</a></div>
+        <p class="tiny subtle">Un prix promotionnel se règle dans la fiche du produit, ou sur plusieurs produits à la fois avec les actions groupées de la liste des produits.</p>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Produit</th><th class="num">Prix</th><th class="num">Prix promo</th><th class="center">Remise</th><th>Période</th><th>État</th><th class="right"></th></tr></thead>
+                <tbody>
+                    @if (promos.Count == 0) { <tr><td colspan="7" class="muted" style="text-align:center;padding:36px">Aucun produit en promotion.</td></tr> }
+                    @foreach (var p in promos)
+                    {
+                        var active = p.PromoActive(maintenant);
+                        var aVenir = !active && p.PromoDebut > maintenant;
+                        <tr>
+                            <td><div class="cell-prod"><span class="thumb">@if (p.ImageUrl is not null) { <img src="@p.ImageUrl" alt="" width="96" height="72" loading="lazy" /> } else { <i data-lucide="@p.Categorie?.Icone"></i> }</span><div><strong class="small" style="display:block">@p.Nom</strong><span class="tiny subtle">@p.Categorie?.Nom</span></div></div></td>
+                            <td class="num nowrap"><s class="subtle">@p.Prix.Mad()</s></td>
+                            <td class="num nowrap"><strong>@p.PrixPromo!.Value.Mad()</strong></td>
+                            <td class="center"><span class="badge badge-promo">-@((int)Math.Round((1 - p.PrixPromo.Value / p.Prix) * 100)) %</span></td>
+                            <td class="small nowrap">@(p.PromoDebut is { } d ? "du " + d.ToLocalTime().ToString("dd/MM/yy") + " " : "")@(p.PromoFin is { } f ? "au " + f.ToLocalTime().AddSeconds(-1).ToString("dd/MM/yy") : "sans date de fin")</td>
+                            <td>@if (active) { <span class="badge badge-ok">En cours</span> } else if (aVenir) { <span class="badge badge-info">À venir</span> } else { <span class="badge badge-neutral">Terminée</span> }</td>
+                            <td><div class="actions-ctl"><a class="btn btn-ghost btn-sm" asp-controller="AdminProduits" asp-action="Edit" asp-route-id="@p.Id" asp-fragment="promo"><i data-lucide="pencil"></i>Modifier</a></div></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>

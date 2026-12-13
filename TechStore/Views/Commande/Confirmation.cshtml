@@ -1,0 +1,25 @@
+@model Commande
+@{ ViewData["Title"] = "Commande confirmée"; }
+<div class="container" style="max-width:820px">
+    <div class="steps" aria-label="Étapes de commande" style="padding-top:44px">
+        <span class="s done"><b><i data-lucide="check" class="ico-sm"></i></b>Panier</span><span class="sep"></span>
+        <span class="s done"><b><i data-lucide="check" class="ico-sm"></i></b>Livraison &amp; paiement</span><span class="sep"></span>
+        <span class="s now"><b>3</b>Confirmation</span>
+    </div>
+    <div class="card card-pad reveal" style="padding:40px;text-align:center">
+        <div style="width:72px;height:72px;margin:0 auto 20px;border-radius:22px;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);box-shadow:0 0 50px -6px rgba(46,229,157,.8)"><i data-lucide="check" style="width:34px;height:34px;stroke-width:2.5"></i></div>
+        <h1 style="font-size:2.2rem">Merci, commande confirmée !</h1>
+        <p class="lead" style="margin-inline:auto">Votre numéro de commande est <strong class="mono" style="color:var(--accent)">@Model.Numero</strong>. Vous pouvez suivre son avancement depuis votre espace.</p>
+        <div class="mt-3"><partial name="_Suivi" model="Model" /></div>
+        <div class="grid grid-3 mt-4" style="text-align:left">
+            <div><span class="tiny subtle">Total payé / à payer</span><div class="price mt-1">@Model.Total.Mad()</div></div>
+            <div><span class="tiny subtle">Paiement</span><div class="mt-1">@Model.Paiement?.Mode.Libelle() <span class="badge @(Model.Paiement?.Statut == StatutPaiement.Accepte ? "badge-ok" : "badge-warn")">@Model.Paiement?.Statut.Libelle()</span></div></div>
+            <div><span class="tiny subtle">Livraison</span><div class="mt-1 small">@Model.AdresseLivraison, @Model.VilleLivraison</div></div>
+        </div>
+        <div class="row mt-4" style="justify-content:center">
+            <a class="btn btn-primary" asp-action="Details" asp-route-id="@Model.Id">Suivre ma commande</a>
+            <a class="btn btn-ghost" asp-action="Facture" asp-route-id="@Model.Id"><i data-lucide="file-text"></i>Récapitulatif PDF</a>
+            <a class="btn btn-text" href="/catalogue">Continuer mes achats</a>
+        </div>
+    </div>
+</div>

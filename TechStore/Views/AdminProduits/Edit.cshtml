@@ -1,0 +1,85 @@
+@model ProduitFormViewModel
+@using TechStore.Controllers
+@{ ViewData["Title"] = $"Modifier {Model.Nom}"; }
+<div class="container" style="max-width:920px">
+    <header class="admin-head"><div><nav class="breadcrumb"><a asp-action="Index">Produits</a><i data-lucide="chevron-right"></i><span aria-current="page">Modifier</span></nav><h1>@Model.Nom</h1></div>
+        @if (Model.Actif) { <a class="btn btn-ghost" asp-controller="Produit" asp-action="Details" asp-route-id="@Model.Id" target="_blank"><i data-lucide="external-link"></i>Voir la fiche</a> }</header>
+    <section class="card card-pad mb-3" aria-labelledby="photo-titre">
+        <h2 id="photo-titre" class="card-title"><i data-lucide="image"></i>Photo principale</h2>
+        <div class="photo-admin">
+            <div class="product-visual @(Model.ImageUrl is null ? "" : "has-photo")" style="aspect-ratio:4/3;border-radius:var(--r)">
+                @if (Model.ImageUrl is not null)
+                {
+                    <img class="pv-img" src="@Model.ImageUrl" alt="Photo actuelle de @Model.Nom" width="960" height="720" />
+                }
+                else
+                {
+                    <i data-lucide="image-off" class="pv-ico"></i>
+                }
+            </div>
+            <div class="stack" style="--gap:16px">
+                <p class="small muted mb-0">@(Model.ImageCredit is null ? "Aucune photo pour le moment : le produit ne peut pas être rendu visible." : "Crédit : " + Model.ImageCredit)</p>
+                <form asp-action="PhotoCommons" asp-route-id="@Model.Id" method="post" class="stack" style="--gap:8px">
+                    <label class="label" for="recherche">Chercher sur Wikimedia Commons</label>
+                    <div class="row" style="flex-wrap:nowrap">
+                        <input class="input" id="recherche" name="recherche" maxlength="200" placeholder="@Model.Marque @Model.Nom" aria-describedby="recherche-aide" />
+                        <button class="btn btn-ghost" type="submit"><i data-lucide="search"></i>Importer</button>
+                    </div>
+                    <span class="help" id="recherche-aide">Mots-clés, ou titre exact « File:… ». Photos sous licence libre ; l'auteur et la licence sont enregistrés et affichés.</span>
+                </form>
+                <form asp-action="PhotoEnvoi" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="stack" style="--gap:8px">
+                    <label class="label" for="photo">Ou remplacer par votre photo</label>
+                    <div class="row" style="flex-wrap:nowrap">
+                        <input class="input" id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-aide" />
+                        <button class="btn btn-ghost" type="submit"><i data-lucide="upload"></i>Envoyer</button>
+                    </div>
+                    <span class="help" id="photo-aide">JPEG, PNG ou WebP, 3 Mo maximum. Le format est vérifié d'après le contenu du fichier.</span>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section class="card card-pad mb-3" id="galerie" aria-labelledby="galerie-titre">
+        <div class="row-between">
+            <h2 id="galerie-titre" class="card-title mb-0"><i data-lucide="images"></i>Galerie <span class="tiny subtle">@Model.Photos.Count / @(AdminProduitsController.PhotosMax - 1)</span></h2>
+            <span class="tiny subtle">Glissez les photos pour changer leur ordre sur la fiche produit.</span>
+        </div>
+        @if (Model.Photos.Count > 0)
+        {
+            <ol class="galerie-admin mt-2" data-galerie-tri data-url="@Url.Action("GalerieOrdre", new { id = Model.Id })">
+                @for (var i = 0; i < Model.Photos.Count; i++)
+                {
+                    var ph = Model.Photos[i];
+                    <li class="ga-item" draggable="true" data-id="@ph.Id">
+                        <span class="ga-grip" aria-hidden="true"><i data-lucide="grip-vertical"></i></span>
+                        <img src="@ph.Url" alt="Photo @(i + 2) de @Model.Nom" width="240" height="180" loading="lazy" />
+                        <div class="ga-actions">
+                            <form asp-action="GalerieOrdre" asp-route-id="@Model.Id" method="post"><input type="hidden" name="monter" value="@ph.Id" /><button class="icon-btn icon-btn-sm" type="submit" disabled="@(i == 0)" aria-label="Avancer la photo @(i + 2)"><i data-lucide="arrow-left"></i></button></form>
+                            <form asp-action="GalerieOrdre" asp-route-id="@Model.Id" method="post"><input type="hidden" name="descendre" value="@ph.Id" /><button class="icon-btn icon-btn-sm" type="submit" disabled="@(i == Model.Photos.Count - 1)" aria-label="Reculer la photo @(i + 2)"><i data-lucide="arrow-right"></i></button></form>
+                            <form asp-action="GaleriePrincipale" asp-route-id="@Model.Id" method="post"><input type="hidden" name="photoId" value="@ph.Id" /><button class="icon-btn icon-btn-sm" type="submit" aria-label="Utiliser la photo @(i + 2) comme photo principale" title="Photo principale"><i data-lucide="star"></i></button></form>
+                            <form asp-action="GalerieSupprimer" asp-route-id="@Model.Id" method="post" data-confirm="Retirer cette photo de la galerie ?"><input type="hidden" name="photoId" value="@ph.Id" /><button class="icon-btn icon-btn-sm" type="submit" aria-label="Supprimer la photo @(i + 2)"><i data-lucide="trash-2"></i></button></form>
+                        </div>
+                    </li>
+                }
+            </ol>
+        }
+        @if (Model.Photos.Count < AdminProduitsController.PhotosMax - 1)
+        {
+            <form asp-action="GalerieAjouter" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="stack mt-2" style="--gap:8px">
+                <label class="label" for="photos">Ajouter des photos (vues de côté, détails, connectique…)</label>
+                <div class="row" style="flex-wrap:nowrap">
+                    <input class="input" id="photos" name="photos" type="file" multiple accept="image/jpeg,image/png,image/webp" />
+                    <button class="btn btn-ghost" type="submit"><i data-lucide="image-plus"></i>Ajouter</button>
+                </div>
+                <span class="help">Jusqu'à @(AdminProduitsController.PhotosMax - 1 - Model.Photos.Count) photo(s) de plus, 3 Mo chacune.</span>
+            </form>
+        }
+    </section>
+
+    <p class="row mb-3" style="gap:8px"><a class="btn btn-text btn-sm" asp-controller="AdminStock" asp-action="Mouvements" asp-route-produitId="@Model.Id"><i data-lucide="history"></i>Historique du stock de ce produit</a></p>
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" novalidate>
+        <partial name="_Form" model="Model" />
+        <div class="row mt-3" style="justify-content:flex-end"><a class="btn btn-text" asp-action="Index">Annuler</a><button class="btn btn-primary" type="submit"><i data-lucide="check"></i>Enregistrer</button></div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

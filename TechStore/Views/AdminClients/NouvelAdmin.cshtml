@@ -1,0 +1,20 @@
+@model TechStore.Controllers.NouvelAdminViewModel
+@{ ViewData["Title"] = "Nouvel administrateur"; }
+<div class="container" style="max-width:720px">
+    <header class="admin-head"><div><nav class="breadcrumb"><a asp-action="Index">Clients</a><i data-lucide="chevron-right"></i><span aria-current="page">Nouvel administrateur</span></nav><h1>Nouvel administrateur</h1></div></header>
+    <div class="alert alert-warn mb-3"><i data-lucide="shield-alert"></i><span>Un administrateur a accès à toutes les commandes, aux clients et aux remboursements. Transmettez le mot de passe provisoire par un canal sûr et demandez-lui d'activer la double authentification.</span></div>
+    <form asp-action="NouvelAdmin" method="post" novalidate>
+        <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert"></div>
+        <fieldset>
+            <legend>Compte</legend>
+            <div class="form-grid">
+                <div class="field"><label class="label" asp-for="NomComplet"></label><input class="input" asp-for="NomComplet" autocomplete="off" /><span asp-validation-for="NomComplet"></span></div>
+                <div class="field"><label class="label" asp-for="Email"></label><input class="input" asp-for="Email" autocomplete="off" /><span asp-validation-for="Email"></span></div>
+                <div class="field"><label class="label" asp-for="MotDePasse"></label><input class="input" asp-for="MotDePasse" autocomplete="new-password" /><span class="help">10 caractères au minimum, avec majuscule, minuscule et chiffre.</span><span asp-validation-for="MotDePasse"></span></div>
+                <div class="field"><label class="label" asp-for="Confirmation"></label><input class="input" asp-for="Confirmation" autocomplete="new-password" /><span asp-validation-for="Confirmation"></span></div>
+            </div>
+        </fieldset>
+        <div class="row mt-3" style="justify-content:flex-end"><a class="btn btn-text" asp-action="Index">Annuler</a><button class="btn btn-primary" type="submit"><i data-lucide="user-plus"></i>Créer l'administrateur</button></div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,24 @@
+@{
+    int code = ViewBag.Code ?? 500;
+    var (titre, texte, ico) = code switch
+    {
+        404 => ("Page introuvable", "Le produit ou la page demandée n'existe pas, ou n'est plus proposé au catalogue.", "search-x"),
+        403 => ("Accès refusé", "Vous n'avez pas les droits nécessaires pour cette page.", "shield-x"),
+        429 => ("Trop de tentatives", "Par sécurité, patientez une minute avant de réessayer.", "timer"),
+        400 => ("Requête invalide", "La demande est incomplète ou a expiré. Rechargez la page et réessayez.", "circle-alert"),
+        _ => ("Erreur " + code, "La demande n'a pas pu aboutir.", "circle-alert")
+    };
+    ViewData["Title"] = titre;
+}
+<div class="container">
+    <div class="card empty" style="margin-top:60px">
+        <div class="mono" style="font-size:clamp(3.5rem,10vw,6rem);font-weight:700;line-height:1;background:linear-gradient(180deg,var(--text),rgba(230,237,243,.15));-webkit-background-clip:text;background-clip:text;color:transparent">@code</div>
+        <div class="e-ico mt-2"><i data-lucide="@ico"></i></div>
+        <h1 style="font-size:1.8rem">@titre</h1>
+        <p>@texte</p>
+        <div class="row mt-2" style="justify-content:center">
+            <a class="btn btn-primary" href="/catalogue">Explorer le catalogue</a>
+            <a class="btn btn-ghost" asp-controller="Home" asp-action="Index">Accueil</a>
+        </div>
+    </div>
+</div>

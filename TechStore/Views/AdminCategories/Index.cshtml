@@ -1,0 +1,39 @@
+@model List<TechStore.Controllers.CategorieFormViewModel>
+@{ ViewData["Title"] = "Catégories"; }
+<div class="container">
+    <header class="admin-head">
+        <div><span class="eyebrow">Administration</span><h1>Catégories</h1></div>
+        <a class="btn btn-primary" asp-action="Create"><i data-lucide="plus"></i>Nouvelle catégorie</a>
+    </header>
+    <partial name="_AdminTabs" />
+    <p class="tiny subtle">L'ordre ci-dessous est celui du catalogue et des tuiles de l'accueil.</p>
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th class="center">Ordre</th><th>Catégorie</th><th>Adresse</th><th>Photo de tuile</th><th class="center">Produits</th><th class="right">Actions</th></tr></thead>
+            <tbody>
+                @for (var i = 0; i < Model.Count; i++)
+                {
+                    var c = Model[i];
+                    <tr>
+                        <td class="center"><div class="order-ctl">
+                            <form asp-action="Deplacer" asp-route-id="@c.Id" asp-route-sens="-1" method="post"><button class="icon-btn icon-btn-sm" type="submit" disabled="@(i == 0)" aria-label="Monter @c.Nom"><i data-lucide="arrow-up"></i></button></form>
+                            <span class="mono small">@(i + 1)</span>
+                            <form asp-action="Deplacer" asp-route-id="@c.Id" asp-route-sens="1" method="post"><button class="icon-btn icon-btn-sm" type="submit" disabled="@(i == Model.Count - 1)" aria-label="Descendre @c.Nom"><i data-lucide="arrow-down"></i></button></form>
+                        </div></td>
+                        <td><div class="cell-prod" style="min-width:0"><span class="thumb"><i data-lucide="@c.Icone"></i></span><strong class="small">@c.Nom</strong></div></td>
+                        <td class="mono small"><a href="/catalogue?categorie=@c.Slug" target="_blank" style="color:var(--accent)">@c.Slug</a></td>
+                        <td>@if (c.ImageUrl is not null) { <span class="thumb thumb-wide"><img src="@c.ImageUrl" alt="" width="128" height="72" loading="lazy" /></span> } else { <span class="tiny subtle">Automatique (produit phare)</span> }</td>
+                        <td class="center"><span class="badge badge-neutral badge-mono">@c.NombreProduits</span></td>
+                        <td><div class="actions-ctl">
+                            <a class="btn btn-ghost btn-sm" asp-action="Edit" asp-route-id="@c.Id"><i data-lucide="pencil"></i>Modifier</a>
+                            @if (c.NombreProduits == 0)
+                            {
+                                <form asp-action="Supprimer" asp-route-id="@c.Id" method="post" data-confirm="Supprimer la catégorie « @c.Nom » ? Elle est vide."><button class="btn btn-text btn-sm" type="submit" aria-label="Supprimer @c.Nom"><i data-lucide="trash-2"></i></button></form>
+                            }
+                        </div></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

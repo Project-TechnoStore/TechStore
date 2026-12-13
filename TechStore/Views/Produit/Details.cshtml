@@ -1,0 +1,136 @@
+@model ProduitDetailsViewModel
+@{
+    var p = Model.Produit;
+    ViewData["Title"] = p.Nom;
+    ViewData["Description"] = p.Description;
+}
+<div class="container">
+    <nav class="breadcrumb" aria-label="Fil d'Ariane" style="padding-top:36px">
+        <a asp-controller="Home" asp-action="Index">Accueil</a><i data-lucide="chevron-right"></i>
+        <a href="/catalogue">Catalogue</a><i data-lucide="chevron-right"></i>
+        <a href="/catalogue?categorie=@p.Categorie?.Slug">@p.Categorie?.Nom</a><i data-lucide="chevron-right"></i>
+        <span aria-current="page">@p.Nom</span>
+    </nav>
+
+    <div class="pd mt-2">
+        <div class="pd-visual">
+            <div class="product-visual @(p.EnRupture ? "rupture" : "") @(p.ImageUrl is null ? "" : "has-photo")">
+                <div class="pv-tags">
+                    @if (p.EnVedette) { <span class="badge badge-ok"><i data-lucide="sparkles"></i>Sélection</span> }
+                    @if (p.TypeComposant != TypeComposant.Aucun) { <span class="badge badge-neutral"><i data-lucide="@p.TypeComposant.Icone()"></i>@p.TypeComposant.Libelle()</span> }
+                </div>
+                @if (p.ImageUrl is not null)
+                {
+                    <img class="pv-img" id="pd-principale" src="@p.ImageUrl" alt="@p.Marque @p.Nom" width="960" height="720" fetchpriority="high" />
+                }
+                else
+                {
+                    <i data-lucide="@(p.Categorie?.Icone ?? "package")" class="pv-ico"></i>
+                }
+                <span class="pv-brand">@p.Marque</span>
+            </div>
+            @if (p.ImageUrl is not null && p.Photos.Count > 0)
+            {
+                var vues = new[] { (Url: p.ImageUrl, Credit: p.ImageCredit) }.Concat(p.Photos.OrderBy(x => x.Ordre).Select(x => (x.Url, x.Credit))).ToList();
+                <div class="pd-thumbs" role="group" aria-label="Photos du produit" data-galerie="pd-principale">
+                    @for (var i = 0; i < vues.Count; i++)
+                    {
+                        <button type="button" class="pd-thumb" aria-pressed="@(i == 0 ? "true" : "false")" data-src="@vues[i].Url" aria-label="Photo @(i + 1) sur @vues.Count">
+                            <img src="@vues[i].Url" alt="" width="120" height="90" loading="lazy" />
+                        </button>
+                    }
+                </div>
+            }
+            @if (p.ImageCredit is not null)
+            {
+                <p class="pv-credit">Photo : @p.ImageCredit@if (p.ImageSource is not null) { <text> · </text><a href="@p.ImageSource" rel="noopener noreferrer nofollow" target="_blank">source</a> }</p>
+            }
+        </div>
+
+        <div>
+            <div class="row">
+                <span class="badge badge-neutral">@p.Categorie?.Nom</span>
+                <span class="ref">Réf. @p.Reference</span>
+            </div>
+            <h1>@p.Nom</h1>
+            <p class="lead">@p.Description</p>
+
+            <div class="card buy-box">
+                <div class="row-between">
+                    <div>
+                        @if (p.EnPromo)
+                        {
+                            <div class="row" style="gap:10px;align-items:center"><s class="price-old">@p.Prix.Mad()</s><span class="badge badge-promo">-@p.PourcentagePromo %</span></div>
+                        }
+                        <div class="price price-lg @(p.EnPromo ? "price-promo" : "")">@p.PrixActuel.Mad()</div>
+                        @if (p.EnPromo && p.PromoFin is { } fin) { <span class="tiny" style="display:block;color:var(--warn)">Offre valable jusqu'au @fin.ToLocalTime().AddSeconds(-1).ToString("dd/MM/yyyy")</span> }
+                        <span class="tiny subtle">Prix TTC · @(p.PrixActuel >= CommandeService.SeuilLivraisonGratuite ? "livraison offerte" : $"livraison {CommandeService.FraisLivraisonStandard.Mad()}")</span>
+                    </div>
+                    @if (p.EnRupture) { <span class="badge badge-danger"><i data-lucide="circle-x"></i>Rupture de stock</span> }
+                    else if (p.Stock <= 3) { <span class="badge badge-warn"><i data-lucide="triangle-alert"></i>Plus que @p.Stock en stock</span> }
+                    else { <span class="badge badge-ok"><i data-lucide="circle-check"></i>En stock (@p.Stock)</span> }
+                </div>
+                <form class="row mt-3" asp-controller="Panier" asp-action="Ajouter" asp-route-id="@p.Id" method="post" data-ajax-cart>
+                    <div class="qty">
+                        <button type="button" data-qty="-1" aria-label="Diminuer la quantité"><i data-lucide="minus"></i></button>
+                        <label class="sr-only" for="quantite">Quantité</label>
+                        <input id="quantite" name="quantite" type="number" value="1" min="1" max="@Math.Max(1, p.Stock)" inputmode="numeric" />
+                        <button type="button" data-qty="1" aria-label="Augmenter la quantité"><i data-lucide="plus"></i></button>
+                    </div>
+                    <button class="btn btn-primary btn-lg" style="flex:1" type="submit" disabled="@p.EnRupture"><i data-lucide="shopping-bag"></i>Ajouter au panier</button>
+                </form>
+                @{ var suivis = (List<TypeAlerte>)ViewBag.Suivis; var ici = Context.Request.Path.ToString(); }
+                @if (User.IsInRole(Roles.Client))
+                {
+                    <div class="suivi-produit">
+                        @if (p.EnRupture)
+                        {
+                            var actif = suivis.Contains(TypeAlerte.RetourStock);
+                            <form asp-controller="Notifications" asp-action="Alerte" method="post">
+                                <input type="hidden" name="produitId" value="@p.Id" /><input type="hidden" name="type" value="@TypeAlerte.RetourStock" /><input type="hidden" name="returnUrl" value="@ici" />
+                                <button class="btn @(actif ? "btn-ghost suivi-actif" : "btn-primary") btn-sm" type="submit" aria-pressed="@(actif ? "true" : "false")">
+                                    <i data-lucide="@(actif ? "bell-ring" : "bell")"></i>@(actif ? "Vous serez prévenu du retour en stock · Annuler" : "Me prévenir du retour en stock")
+                                </button>
+                            </form>
+                        }
+                        @{ var prixSuivi = suivis.Contains(TypeAlerte.BaissePrix); }
+                        <form asp-controller="Notifications" asp-action="Alerte" method="post">
+                            <input type="hidden" name="produitId" value="@p.Id" /><input type="hidden" name="type" value="@TypeAlerte.BaissePrix" /><input type="hidden" name="returnUrl" value="@ici" />
+                            <button class="btn btn-ghost btn-sm @(prixSuivi ? "suivi-actif" : "")" type="submit" aria-pressed="@(prixSuivi ? "true" : "false")">
+                                <i data-lucide="@(prixSuivi ? "bell-ring" : "trending-down")"></i>@(prixSuivi ? "Prix suivi · Ne plus suivre" : "Suivre le prix")
+                            </button>
+                        </form>
+                    </div>
+                }
+                else if (!User.Identity!.IsAuthenticated)
+                {
+                    <p class="tiny subtle mt-2"><a asp-controller="Compte" asp-action="Connexion" asp-route-returnUrl="@ici" style="text-decoration:underline">Connectez-vous</a> pour être prévenu @(p.EnRupture ? "du retour en stock" : "d'une baisse de prix").</p>
+                }
+                <div class="perks">
+                    <div><i data-lucide="truck"></i>Livraison nationale, paiement à la livraison possible</div>
+                    <div><i data-lucide="rotate-ccw"></i>Annulation gratuite tant que la commande n'est pas expédiée</div>
+                    <div><i data-lucide="scale"></i><a href="/catalogue?categorie=@p.Categorie?.Slug" style="text-decoration:underline;text-underline-offset:3px">Comparer avec d'autres @p.Categorie?.Nom.ToLower()</a></div>
+                </div>
+            </div>
+
+            <h2 style="font-size:1.25rem">Caractéristiques</h2>
+            <table class="specs">
+                <tbody>
+                    <tr><th scope="row">Marque</th><td>@p.Marque</td></tr>
+                    @foreach (var c in p.ListeCaracteristiques()) { <tr><th scope="row">@c.Key</th><td>@c.Value</td></tr> }
+                    <tr><th scope="row">Référence</th><td class="mono">@p.Reference</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (Model.Similaires.Any())
+    {
+        <section class="section" aria-labelledby="sim">
+            <h2 id="sim" style="font-size:1.6rem">Dans la même catégorie</h2>
+            <div class="grid grid-4 mt-3">
+                @foreach (var s in Model.Similaires) { <partial name="_ProduitCard" model="s" /> }
+            </div>
+        </section>
+    }
+</div>

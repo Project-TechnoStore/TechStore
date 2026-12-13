@@ -1,0 +1,26 @@
+@model ProfilViewModel
+@{ ViewData["Title"] = "Mon profil"; }
+<div class="container" style="max-width:860px">
+    <header class="page-head">
+        <span class="eyebrow">Espace client</span>
+        <h1>Mon profil</h1>
+    </header>
+    <div class="grid grid-4 mb-3">
+        <div class="card kpi"><div class="k-lbl mt-0" style="margin:0 0 8px">E-mail</div><div class="small" style="word-break:break-all">@Model.Email</div></div>
+        <div class="card kpi"><div class="k-lbl" style="margin:0 0 8px">Membre depuis</div><div class="k-val" style="font-size:1.3rem">@Model.DateInscription.ToLocalTime().ToString("MMMM yyyy", new System.Globalization.CultureInfo("fr-FR"))</div></div>
+        <a class="card kpi spot card-link" asp-controller="Commande" asp-action="MesCommandes"><div class="k-lbl" style="margin:0 0 8px">Commandes</div><div class="k-val" style="font-size:1.3rem">@Model.NombreCommandes</div></a>
+        <a class="card kpi spot card-link" asp-controller="Notifications" asp-action="Index" asp-fragment="preferences"><div class="k-lbl" style="margin:0 0 8px">Notifications</div><div class="small">Préférences et produits suivis</div></a>
+    </div>
+    <form asp-action="Profil" method="post" class="card card-pad" novalidate>
+        <h2 class="card-title"><i data-lucide="user-round"></i>Informations</h2>
+        <div class="form-grid">
+            <div class="field"><label class="label" asp-for="NomComplet"></label><input class="input" asp-for="NomComplet" autocomplete="name" /><span asp-validation-for="NomComplet"></span></div>
+            <div class="field"><label class="label" asp-for="Ville"></label><input class="input" asp-for="Ville" autocomplete="address-level2" /><span asp-validation-for="Ville"></span></div>
+        </div>
+        <div class="row-between mt-3">
+            <p class="tiny subtle mb-0">Suppression du compte et de vos données : <a href="/contact?sujet=Donnees" style="text-decoration:underline">écrivez-nous</a> (contact@techstore.ma, réponse sous 30 jours).</p>
+            <button class="btn btn-primary" type="submit">Enregistrer</button>
+        </div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

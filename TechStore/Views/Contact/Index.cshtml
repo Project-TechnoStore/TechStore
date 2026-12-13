@@ -1,0 +1,106 @@
+@model TechStore.Controllers.ContactViewModel
+@using TechStore.Controllers
+@{ ViewData["Title"] = "Contact"; }
+<div class="container contact-page">
+    <header class="page-head">
+        <span class="eyebrow">Service client</span>
+        <h1>Nous contacter</h1>
+        <p class="muted mb-0">Une question sur une commande, un retour ou vos données ? Écrivez-nous, nous répondons sous 48 h ouvrées.</p>
+    </header>
+
+    <div class="contact-grid">
+        <form asp-action="Index" method="post" class="card card-pad" novalidate>
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert"></div>
+            <div class="form-grid">
+                <div class="field"><label class="label" asp-for="Nom"></label><input class="input" asp-for="Nom" autocomplete="name" /><span asp-validation-for="Nom"></span></div>
+                <div class="field">
+                    <label class="label" asp-for="Email"></label>
+                    @if (Model.Connecte)
+                    {
+                        <input class="input" asp-for="Email" readonly aria-describedby="email-aide" />
+                        <span class="help" id="email-aide">L'e-mail de votre compte : la réponse arrivera aussi dans vos notifications.</span>
+                    }
+                    else
+                    {
+                        <input class="input" asp-for="Email" autocomplete="email" />
+                    }
+                    <span asp-validation-for="Email"></span>
+                </div>
+                <div class="field">
+                    <label class="label" asp-for="Sujet"></label>
+                    <select class="select" asp-for="Sujet">
+                        @foreach (var s in Enum.GetValues<SujetContact>()) { <option value="@s" selected="@(Model.Sujet == s)">@s.Libelle()</option> }
+                    </select>
+                </div>
+                <div class="field">
+                    @if (Model.Connecte && Model.Commandes.Count > 0)
+                    {
+                        <label class="label" asp-for="CommandeId"></label>
+                        <select class="select" asp-for="CommandeId" asp-items="Model.Commandes"><option value="">— Aucune —</option></select>
+                    }
+                    else if (!Model.Connecte)
+                    {
+                        <span class="label">Commande concernée</span>
+                        <p class="help mt-0"><a asp-controller="Compte" asp-action="Connexion" asp-route-returnUrl="/contact" style="text-decoration:underline">Connectez-vous</a> pour joindre une commande, ou indiquez son numéro dans le message.</p>
+                    }
+                </div>
+            </div>
+            <div class="field mt-2">
+                <label class="label" asp-for="Texte"></label>
+                <textarea class="textarea" asp-for="Texte" rows="6" maxlength="2000" data-compteur></textarea>
+                <span class="help" data-compteur-pour="Texte">2 000 caractères au maximum.</span>
+                <span asp-validation-for="Texte"></span>
+            </div>
+            <div class="hp" aria-hidden="true"><label for="SiteWeb">Ne pas remplir</label><input id="SiteWeb" name="SiteWeb" tabindex="-1" autocomplete="off" /></div>
+            <div class="row-between mt-3">
+                <p class="tiny subtle mb-0">Vos nom, e-mail et message servent uniquement à vous répondre ; ils sont conservés 1 an. <a asp-controller="Home" asp-action="Confidentialite" style="text-decoration:underline">Confidentialité</a></p>
+                <button class="btn btn-primary" type="submit"><i data-lucide="send"></i>Envoyer le message</button>
+            </div>
+        </form>
+
+        <aside class="stack" style="--gap:16px">
+            <div class="card card-pad">
+                <h2 class="card-title"><i data-lucide="mail"></i>Par e-mail</h2>
+                <p class="mono mb-2" style="font-size:15px">@ContactController.Adresse</p>
+                <div class="row" style="gap:8px">
+                    <button class="btn btn-ghost btn-sm" type="button" data-copier="@ContactController.Adresse"><i data-lucide="copy"></i>Copier l'adresse</button>
+                    <a class="btn btn-text btn-sm" href="mailto:@ContactController.Adresse"><i data-lucide="external-link"></i>Ouvrir ma messagerie</a>
+                </div>
+            </div>
+            <div class="card card-pad small muted">
+                <h2 class="card-title"><i data-lucide="clock"></i>Délais de réponse</h2>
+                <ul class="contact-delais">
+                    <li><strong>Commandes, retours, produits</strong> : 48 h ouvrées.</li>
+                    <li><strong>Données personnelles</strong> (accès, rectification, suppression) : 30 jours au maximum, comme le prévoit la loi 09-08.</li>
+                    <li>Pour annuler une commande non expédiée, utilisez directement le bouton « Annuler » de <a asp-controller="Commande" asp-action="MesCommandes" style="text-decoration:underline">Mes commandes</a>.</li>
+                </ul>
+                <p class="mb-0">TechStore · Casablanca, Maroc</p>
+            </div>
+        </aside>
+    </div>
+
+    @if (Model.Connecte)
+    {
+        <section class="mt-4" id="mes-messages" aria-labelledby="mm-titre">
+            <h2 id="mm-titre" class="h3 mb-2">Mes messages</h2>
+            @if (Model.MesMessages.Count == 0) { <p class="small muted">Vous n'avez pas encore écrit au service client.</p> }
+            <div class="stack" style="--gap:12px">
+                @foreach (var m in Model.MesMessages)
+                {
+                    <article class="card card-pad msg-fil">
+                        <div class="row-between">
+                            <div><strong>@m.Sujet.Libelle()</strong>@if (m.Commande is not null) { <span class="tiny subtle"> · commande <a class="mono" asp-controller="Commande" asp-action="Details" asp-route-id="@m.CommandeId">@m.Commande.Numero</a></span> }</div>
+                            <span class="badge @(m.Statut == StatutMessage.Traite ? "badge-ok" : "badge-neutral")">@(m.Statut == StatutMessage.Traite ? "Répondu" : "En attente de réponse")</span>
+                        </div>
+                        <div class="msg-bulle msg-moi"><time class="tiny subtle">@m.Date.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time><p>@m.Texte</p></div>
+                        @if (m.Reponse is not null)
+                        {
+                            <div class="msg-bulle msg-eux"><time class="tiny subtle">Service client · @m.DateReponse?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time><p>@m.Reponse</p></div>
+                        }
+                    </article>
+                }
+            </div>
+        </section>
+    }
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,8 @@
+@model (string Eyebrow, string Titre, string Intro)
+<header class="page-head">
+    <nav class="breadcrumb" aria-label="Fil d'Ariane"><a asp-controller="Home" asp-action="Index">Accueil</a><i data-lucide="chevron-right"></i><span aria-current="page">@Model.Titre</span></nav>
+    <span class="eyebrow">@Model.Eyebrow</span>
+    <h1>@Model.Titre</h1>
+    <p class="lead mb-0">@Model.Intro</p>
+    <p class="tiny subtle mt-2 mb-0">Dernière mise à jour : 11 décembre 2026</p>
+</header>

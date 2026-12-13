@@ -1,0 +1,40 @@
+@model MessageContact
+@{ ViewData["Title"] = "Message de " + Model.Nom; }
+<div class="container" style="max-width:900px">
+    <header class="admin-head">
+        <div><nav class="breadcrumb"><a asp-action="Index">Messages</a><i data-lucide="chevron-right"></i><span aria-current="page">@Model.Nom</span></nav>
+            <h1>@Model.Sujet.Libelle()</h1></div>
+        @if (Model.Statut != StatutMessage.Traite)
+        {
+            <form asp-action="Statut" asp-route-id="@Model.Id" method="post"><input type="hidden" name="statut" value="@StatutMessage.Traite" /><button class="btn btn-text" type="submit"><i data-lucide="check"></i>Marquer traité sans répondre</button></form>
+        }
+    </header>
+    <div class="card card-pad mb-3">
+        <dl class="dl-fiche small">
+            <dt>De</dt><dd><strong>@Model.Nom</strong> · @Model.Email @if (Model.Utilisateur is not null) { <a asp-controller="AdminClients" asp-action="Details" asp-route-id="@Model.UtilisateurId" style="color:var(--accent)">fiche client</a> } else { <span class="tiny subtle">(visiteur sans compte)</span> }</dd>
+            <dt>Reçu le</dt><dd>@Model.Date.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd>
+            @if (Model.Commande is not null) { <dt>Commande</dt><dd><a class="mono" style="color:var(--accent)" asp-controller="Commande" asp-action="Details" asp-route-id="@Model.CommandeId">@Model.Commande.Numero</a> · @Model.Commande.Statut.Libelle()</dd> }
+            @if ((int)ViewBag.Precedents > 0) { <dt>Historique</dt><dd>@ViewBag.Precedents autre(s) message(s) de cette personne</dd> }
+            <dt>État</dt><dd>@Model.Statut.Libelle()</dd>
+        </dl>
+        <div class="msg-bulle msg-moi mt-3"><p>@Model.Texte</p></div>
+        @if (Model.Sujet == SujetContact.Donnees) { <div class="alert alert-warn mt-2"><i data-lucide="shield-alert"></i><span>Demande sur des données personnelles : réponse obligatoire sous 30 jours (loi 09-08). Pour une suppression, vérifiez l'identité avant d'agir.</span></div> }
+    </div>
+    @if (Model.Reponse is not null)
+    {
+        <section class="card card-pad">
+            <h2 class="card-title"><i data-lucide="message-square-reply"></i>Réponse envoyée</h2>
+            <p class="tiny subtle">@Model.ReponduPar · @Model.DateReponse?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+            <div class="msg-bulle msg-eux"><p>@Model.Reponse</p></div>
+        </section>
+    }
+    else
+    {
+        <form asp-action="Repondre" asp-route-id="@Model.Id" method="post" class="card card-pad stack" style="--gap:10px">
+            <label class="label" for="reponse">Votre réponse</label>
+            <textarea class="textarea" id="reponse" name="reponse" rows="7" maxlength="4000" required placeholder="Bonjour @Model.Nom, …"></textarea>
+            <span class="help">Envoyée par e-mail à @Model.Email@(Model.UtilisateurId is null ? "." : ", et dans les notifications du client.") Le message d'origine est rappelé sous la réponse.</span>
+            <div><button class="btn btn-primary" type="submit"><i data-lucide="send"></i>Envoyer la réponse</button></div>
+        </form>
+    }
+</div>

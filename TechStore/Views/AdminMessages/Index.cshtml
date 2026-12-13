@@ -1,0 +1,39 @@
+@model List<MessageContact>
+@{ ViewData["Title"] = "Messages"; string filtre = ViewBag.Filtre; SujetContact? sujet = ViewBag.Sujet; }
+<div class="container">
+    <header class="admin-head"><div><span class="eyebrow">Administration</span><h1>Messages @if ((int)ViewBag.Nouveaux > 0) { <span class="badge badge-info" style="vertical-align:middle">@ViewBag.Nouveaux nouveau(x)</span> }</h1></div></header>
+    <partial name="_AdminTabs" />
+    <div class="row mb-3">
+        @foreach (var (v, l) in new[] { ("ouverts", "À traiter"), ("traites", "Traités"), ("tous", "Tous") })
+        {
+            <a class="chip @(filtre == v ? "active" : "")" aria-current="@(filtre == v ? "true" : "false")" href="@Url.Action("Index", new { filtre = v, sujet })">@l</a>
+        }
+        <form method="get" class="row" style="margin-left:auto">
+            <input type="hidden" name="filtre" value="@filtre" />
+            <label class="sr-only" for="msujet">Sujet</label>
+            <select class="select select-sm" id="msujet" name="sujet" data-autosubmit>
+                <option value="">Tous les sujets</option>
+                @foreach (var s in Enum.GetValues<SujetContact>()) { <option value="@s" selected="@(sujet == s)">@s.Libelle()</option> }
+            </select>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Reçu</th><th>De</th><th>Sujet</th><th>Message</th><th>État</th><th class="right"></th></tr></thead>
+            <tbody>
+                @if (Model.Count == 0) { <tr><td colspan="6" class="muted" style="text-align:center;padding:36px">Aucun message ici.</td></tr> }
+                @foreach (var m in Model)
+                {
+                    <tr class="@(m.Statut == StatutMessage.Traite ? "row-muted" : "")">
+                        <td class="small nowrap">@m.Date.ToLocalTime().ToString("dd/MM HH:mm")</td>
+                        <td><strong class="small" style="display:block">@m.Nom</strong><span class="tiny subtle">@(m.UtilisateurId is null ? "Visiteur · " : "Client · ")@m.Email</span></td>
+                        <td class="small">@m.Sujet.Libelle()@if (m.Commande is not null) { <span class="tiny subtle mono" style="display:block">@m.Commande.Numero</span> }</td>
+                        <td class="small muted" style="max-width:360px"><span class="clamp-2">@m.Texte</span></td>
+                        <td><span class="badge @(m.Statut switch { StatutMessage.Nouveau => "badge-info", StatutMessage.EnCours => "badge-warn", _ => "badge-ok" })">@m.Statut.Libelle()</span></td>
+                        <td><div class="actions-ctl"><a class="btn btn-ghost btn-sm" asp-action="Details" asp-route-id="@m.Id"><i data-lucide="message-square-reply"></i>@(m.Statut == StatutMessage.Traite ? "Voir" : "Répondre")</a></div></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

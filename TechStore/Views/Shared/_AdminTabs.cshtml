@@ -1,0 +1,31 @@
+@using Microsoft.EntityFrameworkCore
+@inject TechStore.Data.TechStoreDbContext Db
+@{
+    var nouveauxMessages = await Db.MessagesContact.CountAsync(m => m.Statut == StatutMessage.Nouveau);
+    var c = ViewContext.RouteData.Values["controller"]?.ToString();
+    var a = ViewContext.RouteData.Values["action"]?.ToString();
+    string? Cur(bool actif) => actif ? "page" : null;
+}
+<nav class="admin-tabs" aria-label="Administration">
+    <div class="at-group" role="group" aria-label="Pilotage">
+        <a asp-controller="Admin" asp-action="Index" aria-current="@Cur(c == "Admin")"><i data-lucide="layout-dashboard"></i>Tableau de bord</a>
+        <a asp-controller="AdminStatistiques" asp-action="Index" aria-current="@Cur(c == "AdminStatistiques")"><i data-lucide="chart-line"></i>Statistiques</a>
+    </div>
+    <div class="at-group" role="group" aria-label="Catalogue">
+        <a asp-controller="AdminProduits" asp-action="Index" aria-current="@Cur(c == "AdminProduits")"><i data-lucide="boxes"></i>Produits</a>
+        <a asp-controller="AdminCategories" asp-action="Index" aria-current="@Cur(c == "AdminCategories")"><i data-lucide="folder-tree"></i>Catégories</a>
+        <a asp-controller="AdminStock" asp-action="Index" aria-current="@Cur(c == "AdminStock")"><i data-lucide="warehouse"></i>Stock</a>
+        <a asp-controller="AdminCodesPromo" asp-action="Index" aria-current="@Cur(c == "AdminCodesPromo")"><i data-lucide="ticket-percent"></i>Promotions</a>
+    </div>
+    <div class="at-group" role="group" aria-label="Ventes">
+        <a asp-controller="AdminCommandes" asp-action="Index" aria-current="@Cur(c == "AdminCommandes" && a != "Transactions")"><i data-lucide="receipt"></i>Commandes</a>
+        <a asp-controller="AdminCommandes" asp-action="Transactions" aria-current="@Cur(c == "AdminCommandes" && a == "Transactions")"><i data-lucide="credit-card"></i>Paiements</a>
+        <a asp-controller="AdminClients" asp-action="Index" aria-current="@Cur(c == "AdminClients")"><i data-lucide="users"></i>Clients</a>
+        <a asp-controller="AdminMessages" asp-action="Index" aria-current="@Cur(c == "AdminMessages")"><i data-lucide="inbox"></i><span>Messages</span>@if (nouveauxMessages > 0) { <span class="at-compte" aria-label="@nouveauxMessages nouveau(x)">@nouveauxMessages</span> }</a>
+    </div>
+    <div class="at-group" role="group" aria-label="Site et sécurité">
+        <a asp-controller="AdminContenu" asp-action="Index" aria-current="@Cur(c == "AdminContenu")"><i data-lucide="panels-top-left"></i>Accueil</a>
+        <a asp-controller="AdminJournal" asp-action="Index" aria-current="@Cur(c == "AdminJournal")"><i data-lucide="scroll-text"></i>Journal</a>
+        <a asp-controller="AdminSecurite" asp-action="Index" aria-current="@Cur(c == "AdminSecurite")"><i data-lucide="shield-check"></i>Sécurité</a>
+    </div>
+</nav>
