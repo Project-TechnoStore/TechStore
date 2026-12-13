@@ -42,6 +42,8 @@ docker compose down
 
 Ajouter `-v` pour supprimer aussi la base de données.
 
+Si un antivirus ou un proxy inspecte le HTTPS (erreur `NU1301` pendant `dotnet restore`), exporter son certificat racine au format PEM dans `docker/certs/` (extension `.crt`), puis relancer `docker compose up --build`. Ce dossier n'est pas versionné.
+
 ## Lancer sans Docker
 
 Prérequis : .NET SDK 8 et SQL Server LocalDB (installé avec Visual Studio 2022 version 17.8 ou plus).

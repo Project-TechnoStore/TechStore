@@ -14,3 +14,4 @@ Branding/
 *.ldf
 .env
 appsettings.*.local.json
+docker/certs/*.crt
