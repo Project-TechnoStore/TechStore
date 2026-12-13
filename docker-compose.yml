@@ -1,0 +1,31 @@
+# TechStore : application + SQL Server
+# Démarrage : docker compose up --build   puis http://localhost:5037
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${SA_PASSWORD:-TechStore#Dev2027}"
+    volumes:
+      - techstore-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "5037:8080"
+    environment:
+      # Mode développement : banque de démonstration, e-mails écrits dans le journal, cookies sur HTTP.
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__TechStore: "Server=db;Database=TechStoreDb;User Id=sa;Password=${SA_PASSWORD:-TechStore#Dev2027};TrustServerCertificate=True;MultipleActiveResultSets=true"
+
+volumes:
+  techstore-data:
