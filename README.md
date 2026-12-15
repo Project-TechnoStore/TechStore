@@ -1,4 +1,4 @@
-# TechStore
+﻿# TechStore
 
 Plateforme e-commerce de matériel informatique : catalogue, comparateur, panier, commande avec paiement à la livraison ou par carte (mode test), espace client, configurateur PC avec vérification de compatibilité, notifications en temps réel et administration complète.
 
@@ -10,7 +10,7 @@ Projet du module **Développement Web .NET**, EMSI Moulay Youssef, filière 4IIR
 |---|---|---|
 | Mohamed Elkouay | | `mohamed` |
 | Ayoub Ezzir | [@ayoubezzir](https://github.com/ayoubezzir) | `ayoub` |
-| Taha Swibrate | | |
+| Taha Essouibrat | | |
 
 Encadré par **Pr. Youness Tabii**.
 
@@ -61,5 +61,5 @@ Les comptes administrateur et client de test sont décrits dans [TechStore/READM
 
 ## Documentation
 
-- [Rapport final (PDF)](docs/Rapport_Final_TechStore_EMSI_4IIR.pdf)
+- [Rapport final (PDF)](docs/TechStore_Rapport_de_Projet_4IIR_EMSI_2026-2027.pdf)
 - [Documentation technique de l'application](TechStore/README.md)
