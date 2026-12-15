@@ -5,7 +5,7 @@
     <div class="auth-main">
         <div class="auth-card">
             <span class="eyebrow">Compte</span>
-            <h1>Créer un compte.</h1>
+            <h1>Créer un compte</h1>
             <p class="muted">Déjà inscrit ? <a asp-action="Connexion" asp-route-returnUrl="@Model.ReturnUrl" style="color:var(--accent);text-decoration:underline;text-underline-offset:3px">Se connecter</a></p>
             <form asp-action="Inscription" method="post" class="mt-3" novalidate>
                 <input type="hidden" asp-for="ReturnUrl" />
