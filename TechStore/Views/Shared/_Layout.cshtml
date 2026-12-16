@@ -211,9 +211,9 @@
     </div>
 
     @Html.AntiForgeryToken()
-    <script src="~/lib/lucide/lucide.min.js"></script>
+    <script src="~/lib/lucide/lucide.min.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
-    <script src="~/lib/signalr/signalr.min.js"></script>
+    <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
     <script src="~/js/notifications.js" asp-append-version="true"></script>
     <script src="~/js/curseur.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)

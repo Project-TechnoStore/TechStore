@@ -58,7 +58,15 @@ public class PanierService : IPanierService
         return panier;
     }
 
-    public async Task<int> CompterArticlesAsync() => (await ObtenirAsync())?.NombreArticles ?? 0;
+    // Appelé par le menu sur chaque page : une seule somme SQL, sans charger le panier ni ses produits.
+    public async Task<int> CompterArticlesAsync()
+    {
+        IQueryable<Panier> paniers;
+        if (UtilisateurId is { } uid) paniers = _db.Paniers.Where(p => p.UtilisateurId == uid);
+        else if (Ctx.Request.Cookies[CookiePanier] is { } cle) paniers = _db.Paniers.Where(p => p.CleAnonyme == cle && p.UtilisateurId == null);
+        else return 0;
+        return await paniers.SelectMany(p => p.Lignes).SumAsync(l => (int?)l.Quantite) ?? 0;
+    }
 
     public async Task<ResultatOperation> AjouterAsync(int produitId, int quantite = 1)
     {

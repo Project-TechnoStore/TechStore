@@ -111,6 +111,21 @@ builder.Services.AddSignalR();
 builder.Services.AddScoped<ServiceNotifications>();
 builder.Services.AddHostedService<NotificationsWorker>();
 
+// ── Performance : compression Brotli/Gzip des fichiers texte statiques (CSS, JS, SVG, JSON) ──
+// Les pages HTML ne sont pas compressées : elles contiennent le jeton anti-CSRF (protection contre l'attaque BREACH).
+builder.Services.AddResponseCompression(o =>
+{
+    o.EnableForHttps = true;
+    o.Providers.Add<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProvider>();
+    o.Providers.Add<Microsoft.AspNetCore.ResponseCompression.GzipCompressionProvider>();
+    o.MimeTypes = ["text/css", "text/javascript", "application/javascript", "image/svg+xml",
+                   "application/json", "application/manifest+json", "image/x-icon"];
+});
+builder.Services.Configure<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProviderOptions>(
+    o => o.Level = System.IO.Compression.CompressionLevel.Optimal);
+builder.Services.Configure<Microsoft.AspNetCore.ResponseCompression.GzipCompressionProviderOptions>(
+    o => o.Level = System.IO.Compression.CompressionLevel.Optimal);
+
 // ── MVC + anti-CSRF automatique sur tous les POST ──
 builder.Services.AddControllersWithViews(o =>
     o.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute()));
@@ -163,7 +178,20 @@ app.Use(async (ctx, next) =>
 app.UseStatusCodePagesWithReExecute("/Home/Statut/{0}");
 
 app.UseHttpsRedirection();
-app.UseStaticFiles();
+app.UseResponseCompression();
+// Cache navigateur : un an pour les fichiers versionnés (?v=… ajouté par asp-append-version)
+// et les photos produits (nom unique), sept jours pour le reste (polices, logos, bibliothèques).
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        var req = ctx.Context.Request;
+        var immuable = req.Query.ContainsKey("v") || req.Path.StartsWithSegments("/img/produits");
+        ctx.Context.Response.Headers.CacheControl = immuable
+            ? "public, max-age=31536000, immutable"
+            : "public, max-age=604800";
+    }
+});
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
