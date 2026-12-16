@@ -9,8 +9,8 @@ Projet du module **Développement Web .NET**, EMSI Moulay Youssef, filière 4IIR
 | Membre | GitHub | Branche |
 |---|---|---|
 | Mohamed Elkouay | | `mohamed` |
-| Ayoub Ezzir | [@ayoubezzir](https://github.com/ayoubezzir) | `ayoub` |
-| Taha Essouibrat | | |
+| Ayoub Ezzir | [@ayoubezzir-ui](https://github.com/ayoubezzir-ui) | `ayoub` |
+| Taha Essouibrat | | `taha` |
 
 Encadré par **Pr. Youness Tabii**.
 
@@ -19,6 +19,7 @@ Encadré par **Pr. Youness Tabii**.
 - `main` : version stable et finale du projet.
 - `mohamed` : branche de travail de Mohamed Elkouay.
 - `ayoub` : branche de travail d'Ayoub Ezzir.
+- `taha` : branche de travail de Taha Essouibrat.
 
 ## Technologies
 
